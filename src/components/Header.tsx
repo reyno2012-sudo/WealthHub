@@ -27,6 +27,7 @@ export const Header: React.FC<HeaderProps> = ({
     { id: 'home', label: '首页' },
     { id: 'assets', label: '资产' },
     { id: 'advisor', label: '顾问' },
+    { id: 'debate', label: '多空博弈' },
     { id: 'observation', label: '持仓观测' },
     { id: 'scenario', label: '分支模拟' },
   ];

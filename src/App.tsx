@@ -5,6 +5,7 @@ import { AssetsView } from './components/AssetsView';
 import { AdvisorView } from './components/AdvisorView';
 import { ObservationView } from './components/ObservationView';
 import { ScenarioLabView } from './components/ScenarioLabView';
+import { DebateStageView } from './components/DebateStageView';
 import { EvidenceLabView } from './components/EvidenceLabView';
 import { DecisionLedgerView } from './components/DecisionLedgerView';
 import { MoreViews } from './components/MoreViews';
@@ -138,7 +139,18 @@ export function App() {
           />
         )}
 
-        {/* 4. 持仓观测 */}
+        {/* 4. 多空博弈 */}
+        {activeTab === 'debate' && (
+          <DebateStageView
+            holdings={holdings}
+            profile={profile}
+            goal={goal}
+            onAdoptDecision={(dec) => setDecisions([dec, ...decisions])}
+            onNavigateTab={setActiveTab}
+          />
+        )}
+
+        {/* 5. 持仓观测 */}
         {activeTab === 'observation' && (
           <ObservationView
             holdings={holdings}

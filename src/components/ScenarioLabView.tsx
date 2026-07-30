@@ -145,16 +145,49 @@ export const ScenarioLabView: React.FC<ScenarioLabViewProps> = ({
         </div>
       )}
 
-      {/* Deep Comparison Analysis Detail Box */}
-      <div className="border border-neutral-900 bg-[#fbfbf8] p-6">
-        <div className="text-xs font-semibold text-[#c85a46] uppercase mb-1">选定方案深入分析</div>
-        <h3 className="text-xl font-bold font-serif text-neutral-900 mb-3">{selectedPlan.name} · 资产再平衡与风控策略</h3>
+      {/* Deep Comparison Analysis Detail Box & Branch Diff */}
+      <div className="border border-neutral-900 bg-[#fbfbf8] p-6 space-y-6">
+        <div>
+          <div className="text-xs font-semibold text-[#c85a46] uppercase mb-1">选定方案深入分析 & 分支快照 Diff</div>
+          <h3 className="text-xl font-bold font-serif text-neutral-900 mb-1">{selectedPlan.name} · 资产再平衡与风控策略</h3>
+          <p className="text-xs text-neutral-500">借鉴自 Money Whisperer 资产分支快照：对比现状基准（父分支）与选定方案（子分支）的增量差异</p>
+        </div>
+
+        {/* Branch Diff Metrics Cards */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-white p-4 border border-neutral-900 font-mono">
+          <div className="border-r border-neutral-200 pr-3">
+            <span className="text-[10px] text-neutral-500 block">现金/避险资产 Delta</span>
+            <strong className="text-emerald-700 text-sm font-bold flex items-center gap-1">
+              <TrendingUp className="w-3.5 h-3.5" />
+              <span>{selectedPlan.id === 'sp-1' ? '¥0' : selectedPlan.id === 'sp-2' ? '+¥45,000' : '+¥90,000'}</span>
+            </strong>
+          </div>
+          <div className="border-r border-neutral-200 pr-3">
+            <span className="text-[10px] text-neutral-500 block">最大回撤控制 Delta</span>
+            <strong className="text-emerald-700 text-sm font-bold flex items-center gap-1">
+              <TrendingUp className="w-3.5 h-3.5" />
+              <span>{selectedPlan.id === 'sp-1' ? '0%' : selectedPlan.id === 'sp-2' ? '降低 13.5%' : '降低 20.0%'}</span>
+            </strong>
+          </div>
+          <div className="border-r border-neutral-200 pr-3">
+            <span className="text-[10px] text-neutral-500 block">集中度 HHI 指数</span>
+            <strong className="text-neutral-900 text-sm font-bold">
+              <span>{selectedPlan.id === 'sp-1' ? '0.34 (高)' : selectedPlan.id === 'sp-2' ? '0.18 (中偏低)' : '0.12 (低风险)'}</span>
+            </strong>
+          </div>
+          <div>
+            <span className="text-[10px] text-neutral-500 block">风险状态迁移</span>
+            <strong className="text-neutral-900 text-sm font-bold">
+              <span>{selectedPlan.id === 'sp-1' ? '维持现状' : selectedPlan.id === 'sp-2' ? '高集中度 → 稳健配比' : '高集中度 → 极端防御'}</span>
+            </strong>
+          </div>
+        </div>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs text-neutral-700 leading-relaxed">
           <div className="p-4 bg-white border border-neutral-900 space-y-2">
             <h4 className="font-bold text-neutral-900 font-serif border-b pb-1">收益与目标匹配</h4>
             <p>
-              在当前{selectedPlan.expectedReturn}% 年化收益假设下，配合月度投入¥10,000，目标¥400,000（2027/01/11）达成时间预计可提前约 4 个月。
+              在当前 {selectedPlan.expectedReturn}% 年化收益假设下，配合月度投入¥10,000，目标¥400,000（2027/01/11）达成时间预计可提前约 4 个月。
             </p>
           </div>
           <div className="p-4 bg-white border border-neutral-900 space-y-2">
