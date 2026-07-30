@@ -9,6 +9,7 @@ interface HeaderProps {
   userName: string;
   onOpenOnboarding: () => void;
   onOpenAuth: () => void;
+  onLogout?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -17,7 +18,8 @@ export const Header: React.FC<HeaderProps> = ({
   unreadCount,
   userName,
   onOpenOnboarding,
-  onOpenAuth
+  onOpenAuth,
+  onLogout
 }) => {
   const [historyMenuOpen, setHistoryMenuOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
@@ -241,13 +243,17 @@ export const Header: React.FC<HeaderProps> = ({
                 </button>
                 <button
                   onClick={() => {
-                    onOpenAuth();
+                    if (onLogout) {
+                      onLogout();
+                    } else {
+                      onOpenAuth();
+                    }
                     setUserMenuOpen(false);
                   }}
                   className="w-full text-left px-4 py-2 hover:bg-neutral-800 text-rose-400 flex items-center gap-2 border-t border-neutral-800"
                 >
                   <LogOut className="w-4 h-4" />
-                  <span>切换账号 / 注册新用户</span>
+                  <span>退出登录 / 切换账号</span>
                 </button>
               </div>
             )}

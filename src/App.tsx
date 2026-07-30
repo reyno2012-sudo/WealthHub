@@ -11,6 +11,7 @@ import { DecisionLedgerView } from './components/DecisionLedgerView';
 import { MoreViews } from './components/MoreViews';
 import { OnboardingModal } from './components/OnboardingModal';
 import { AuthModal } from './components/AuthModal';
+import { AuthScreen } from './components/AuthScreen';
 
 import {
   INITIAL_HOLDINGS,
@@ -27,7 +28,14 @@ import { fetchAxDataNews } from './utils/axDataFetcher';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<string>('home');
-  const [userName, setUserName] = useState<string>('reyno');
+  const [userName, setUserName] = useState<string>(() => {
+    return localStorage.getItem('wealthos_auth_user') || 'reyno';
+  });
+
+  // Authentication State: Require login/register first
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
+    return !!localStorage.getItem('wealthos_auth_user');
+  });
 
   // Application Domain State
   const [holdings, setHoldings] = useState<Holding[]>(INITIAL_HOLDINGS);
@@ -42,6 +50,21 @@ export function App() {
   // Modals State
   const [isOnboardingOpen, setIsOnboardingOpen] = useState<boolean>(false);
   const [isAuthOpen, setIsAuthOpen] = useState<boolean>(false);
+
+  const handleLoginSuccess = (name: string, isNewUser?: boolean) => {
+    setUserName(name);
+    setProfile(prev => ({ ...prev, nickname: name }));
+    setIsAuthenticated(true);
+    localStorage.setItem('wealthos_auth_user', name);
+    if (isNewUser) {
+      setIsOnboardingOpen(true);
+    }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('wealthos_auth_user');
+    setIsAuthenticated(false);
+  };
 
   // Fetch real-time AxData news stream automatically on load
   useEffect(() => {
@@ -89,6 +112,16 @@ export function App() {
     }
   };
 
+  if (!isAuthenticated) {
+    return (
+      <AuthScreen
+        onLoginSuccess={handleLoginSuccess}
+        userName={userName}
+        setUserName={setUserName}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#f8f8f5] text-neutral-900 font-sans selection:bg-neutral-800 selection:text-white flex flex-col">
       
@@ -100,6 +133,7 @@ export function App() {
         userName={userName}
         onOpenOnboarding={() => setIsOnboardingOpen(true)}
         onOpenAuth={() => setIsAuthOpen(true)}
+        onLogout={handleLogout}
       />
 
       {/* Main Workspace Container */}
