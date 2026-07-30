@@ -1,0 +1,6 @@
+{
+  "name": "WealthOS 目标理财管家",
+  "description": "跨平台资产自动汇总与可视化报表分析看板，内置多Agent智能理财顾问、持仓观测与情景分支模拟",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
