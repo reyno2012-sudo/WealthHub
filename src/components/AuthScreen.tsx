@@ -3,7 +3,7 @@ import { Shield, Lock, User, Sparkles, ArrowRight, CheckCircle2, Swords, LineCha
 import { WealthOSLogo } from './WealthOSLogo';
 
 interface AuthScreenProps {
-  onLoginSuccess: (username: string, isNewUser?: boolean) => void;
+  onLoginSuccess: (username: string, isNewUser?: boolean, isDemoUser?: boolean) => void;
   userName: string;
   setUserName: (name: string) => void;
 }
@@ -52,7 +52,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     const demoName = 'reyno';
     setUserName(demoName);
     localStorage.setItem('wealthos_auth_user', demoName);
-    onLoginSuccess(demoName, false);
+    onLoginSuccess(demoName, false, true);
   };
 
   return (

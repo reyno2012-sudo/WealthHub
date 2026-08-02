@@ -8,6 +8,7 @@ import { ScenarioLabView } from './components/ScenarioLabView';
 import { DebateStageView } from './components/DebateStageView';
 import { EvidenceLabView } from './components/EvidenceLabView';
 import { DecisionLedgerView } from './components/DecisionLedgerView';
+import { VibeResearchView } from './components/VibeResearchView';
 import { MoreViews } from './components/MoreViews';
 import { OnboardingModal } from './components/OnboardingModal';
 import { AuthModal } from './components/AuthModal';
@@ -20,10 +21,11 @@ import {
   INITIAL_ALERTS,
   INITIAL_NEWS,
   INITIAL_REPORTS,
-  INITIAL_DECISION_RECORDS
+  INITIAL_DECISION_RECORDS,
+  INITIAL_VIBE_RESEARCH_NOTES
 } from './data/mockInitialData';
 
-import { Holding, InvestmentGoal, FinancialProfile, AlertSignal, DeepReport, DecisionRecord, ScenarioPlan } from './types';
+import { Holding, InvestmentGoal, FinancialProfile, AlertSignal, DeepReport, DecisionRecord, ScenarioPlan, VibeResearchNote } from './types';
 import { fetchAxDataNews } from './utils/axDataFetcher';
 
 export function App() {
@@ -46,18 +48,52 @@ export function App() {
   const [isRefreshingNews, setIsRefreshingNews] = useState<boolean>(false);
   const [reports, setReports] = useState<DeepReport[]>(INITIAL_REPORTS);
   const [decisions, setDecisions] = useState<DecisionRecord[]>(INITIAL_DECISION_RECORDS);
+  const [vibeNotes, setVibeNotes] = useState<VibeResearchNote[]>(INITIAL_VIBE_RESEARCH_NOTES);
 
   // Modals State
   const [isOnboardingOpen, setIsOnboardingOpen] = useState<boolean>(false);
   const [isAuthOpen, setIsAuthOpen] = useState<boolean>(false);
 
-  const handleLoginSuccess = (name: string, isNewUser?: boolean) => {
+  const handleLoginSuccess = (name: string, isNewUser?: boolean, isDemoUser?: boolean) => {
     setUserName(name);
-    setProfile(prev => ({ ...prev, nickname: name }));
     setIsAuthenticated(true);
     localStorage.setItem('wealthos_auth_user', name);
+
     if (isNewUser) {
+      // 1. 用户注册和理财水平诊断：系统原有的数据清空保持空白框供用户填写
+      const emptyProfile: FinancialProfile = {
+        nickname: name,
+        age: 0,
+        familyStatus: '',
+        emergencyFundMonths: 0,
+        monthlyIncome: 0,
+        monthlyEssentialExpenses: 0,
+        debtBalance: 0,
+        plannedInvestmentAmount: 0,
+        riskToleranceLevel: '平衡型',
+        score: 0
+      };
+      const emptyGoal: InvestmentGoal = {
+        name: '',
+        targetAmount: 0,
+        currentAmount: 0,
+        targetDate: '',
+        priority: '最高优先级',
+        preferredDirection: '宽基指数'
+      };
+
+      setProfile(emptyProfile);
+      setGoal(emptyGoal);
+      setHoldings([]);
       setIsOnboardingOpen(true);
+    } else {
+      // 2. 游客、演示账号登录：填入模拟A股、美股、虚拟数字货币数据及相关交易信息
+      setProfile({ ...INITIAL_PROFILE, nickname: name });
+      setGoal(INITIAL_GOAL);
+      setHoldings(INITIAL_HOLDINGS);
+      setAlerts(INITIAL_ALERTS);
+      setDecisions(INITIAL_DECISION_RECORDS);
+      setIsOnboardingOpen(false);
     }
   };
 
@@ -161,6 +197,16 @@ export function App() {
             goal={goal}
             reports={reports}
             setReports={setReports}
+          />
+        )}
+
+        {/* 2.5 Vibe 研报与知识库 */}
+        {activeTab === 'vibe-research' && (
+          <VibeResearchView
+            vibeNotes={vibeNotes}
+            setVibeNotes={setVibeNotes}
+            holdings={holdings}
+            onNavigateTab={setActiveTab}
           />
         )}
 

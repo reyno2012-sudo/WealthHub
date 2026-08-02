@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, ShieldCheck, ChevronRight, ChevronLeft, Check, Plus, Trash2, Search, Award, AlertTriangle, TrendingUp, Sparkles, PieChart, ShieldAlert, CheckCircle2 } from 'lucide-react';
 import { FinancialProfile, InvestmentGoal, Holding } from '../types';
 import { RISK_QUESTIONS } from '../data/mockInitialData';
@@ -24,13 +24,59 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   const [currentStep, setCurrentStep] = useState<number>(1);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState<number>(0);
 
-  // Form states
-  const [answers, setAnswers] = useState<Record<number, number>>({
-    1: 7, 2: 8, 3: 7, 4: 7, 5: 7, 6: 7, 7: 7
+  // Form states - initialize blank for registration & diagnosis
+  const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [formProfile, setFormProfile] = useState<FinancialProfile>({
+    nickname: profile.nickname || '',
+    age: 0,
+    familyStatus: '',
+    emergencyFundMonths: 0,
+    monthlyIncome: 0,
+    monthlyEssentialExpenses: 0,
+    debtBalance: 0,
+    plannedInvestmentAmount: 0,
+    riskToleranceLevel: '平衡型',
+    score: 0
   });
-  const [formProfile, setFormProfile] = useState<FinancialProfile>({ ...profile });
-  const [formGoal, setFormGoal] = useState<InvestmentGoal>({ ...goal });
-  const [formHoldings, setFormHoldings] = useState<Holding[]>([...holdings]);
+  const [formGoal, setFormGoal] = useState<InvestmentGoal>({
+    name: '',
+    targetAmount: 0,
+    currentAmount: 0,
+    targetDate: '',
+    priority: '最高优先级',
+    preferredDirection: '宽基指数'
+  });
+  const [formHoldings, setFormHoldings] = useState<Holding[]>([]);
+
+  // Reset all inputs to blank whenever onboarding modal opens for registration or diagnosis
+  useEffect(() => {
+    if (isOpen) {
+      setCurrentStep(1);
+      setCurrentQuestionIndex(0);
+      setAnswers({});
+      setFormProfile({
+        nickname: profile.nickname || '',
+        age: 0,
+        familyStatus: '',
+        emergencyFundMonths: 0,
+        monthlyIncome: 0,
+        monthlyEssentialExpenses: 0,
+        debtBalance: 0,
+        plannedInvestmentAmount: 0,
+        riskToleranceLevel: '平衡型',
+        score: 0
+      });
+      setFormGoal({
+        name: '',
+        targetAmount: 0,
+        currentAmount: 0,
+        targetDate: '',
+        priority: '最高优先级',
+        preferredDirection: '宽基指数'
+      });
+      setFormHoldings([]);
+    }
+  }, [isOpen]);
 
   // Holding search temp
   const [searchQuery, setSearchQuery] = useState('');
@@ -326,11 +372,12 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">称呼 / 账号</label>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">称呼 / 账号 *</label>
                   <input
                     type="text"
                     value={formProfile.nickname}
                     onChange={e => setFormProfile({ ...formProfile, nickname: e.target.value })}
+                    placeholder="例如: 张三 / my_account"
                     className="w-full border border-neutral-900 p-2 text-sm bg-white"
                   />
                 </div>
@@ -338,8 +385,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   <label className="block text-xs font-semibold text-neutral-700 mb-1">年龄</label>
                   <input
                     type="number"
-                    value={formProfile.age}
-                    onChange={e => setFormProfile({ ...formProfile, age: Number(e.target.value) })}
+                    value={formProfile.age || ''}
+                    onChange={e => setFormProfile({ ...formProfile, age: e.target.value === '' ? 0 : Number(e.target.value) })}
+                    placeholder="如: 30"
                     className="w-full border border-neutral-900 p-2 text-sm bg-white"
                   />
                 </div>
@@ -349,7 +397,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     type="text"
                     value={formProfile.familyStatus}
                     onChange={e => setFormProfile({ ...formProfile, familyStatus: e.target.value })}
-                    placeholder="例如: 已婚，有房贷"
+                    placeholder="例如: 单身 / 已婚，有房贷"
                     className="w-full border border-neutral-900 p-2 text-sm bg-white"
                   />
                 </div>
@@ -357,8 +405,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   <label className="block text-xs font-semibold text-neutral-700 mb-1">应急金可覆盖月数 *</label>
                   <input
                     type="number"
-                    value={formProfile.emergencyFundMonths}
-                    onChange={e => setFormProfile({ ...formProfile, emergencyFundMonths: Number(e.target.value) })}
+                    value={formProfile.emergencyFundMonths || ''}
+                    onChange={e => setFormProfile({ ...formProfile, emergencyFundMonths: e.target.value === '' ? 0 : Number(e.target.value) })}
+                    placeholder="如: 6"
                     className="w-full border border-neutral-900 p-2 text-sm bg-white"
                   />
                 </div>
@@ -366,8 +415,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   <label className="block text-xs font-semibold text-neutral-700 mb-1">月度收入 (元) *</label>
                   <input
                     type="number"
-                    value={formProfile.monthlyIncome}
-                    onChange={e => setFormProfile({ ...formProfile, monthlyIncome: Number(e.target.value) })}
+                    value={formProfile.monthlyIncome || ''}
+                    onChange={e => setFormProfile({ ...formProfile, monthlyIncome: e.target.value === '' ? 0 : Number(e.target.value) })}
+                    placeholder="如: 20000"
                     className="w-full border border-neutral-900 p-2 text-sm bg-white"
                   />
                 </div>
@@ -375,8 +425,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   <label className="block text-xs font-semibold text-neutral-700 mb-1">月度必要支出 (元) *</label>
                   <input
                     type="number"
-                    value={formProfile.monthlyEssentialExpenses}
-                    onChange={e => setFormProfile({ ...formProfile, monthlyEssentialExpenses: Number(e.target.value) })}
+                    value={formProfile.monthlyEssentialExpenses || ''}
+                    onChange={e => setFormProfile({ ...formProfile, monthlyEssentialExpenses: e.target.value === '' ? 0 : Number(e.target.value) })}
+                    placeholder="如: 10000"
                     className="w-full border border-neutral-900 p-2 text-sm bg-white"
                   />
                 </div>
@@ -384,8 +435,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   <label className="block text-xs font-semibold text-neutral-700 mb-1">负债余额 (元) *</label>
                   <input
                     type="number"
-                    value={formProfile.debtBalance}
-                    onChange={e => setFormProfile({ ...formProfile, debtBalance: Number(e.target.value) })}
+                    value={formProfile.debtBalance || ''}
+                    onChange={e => setFormProfile({ ...formProfile, debtBalance: e.target.value === '' ? 0 : Number(e.target.value) })}
+                    placeholder="如: 0"
                     className="w-full border border-neutral-900 p-2 text-sm bg-white"
                   />
                 </div>
@@ -393,8 +445,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   <label className="block text-xs font-semibold text-neutral-700 mb-1">计划追加投资金额 (元) *</label>
                   <input
                     type="number"
-                    value={formProfile.plannedInvestmentAmount}
-                    onChange={e => setFormProfile({ ...formProfile, plannedInvestmentAmount: Number(e.target.value) })}
+                    value={formProfile.plannedInvestmentAmount || ''}
+                    onChange={e => setFormProfile({ ...formProfile, plannedInvestmentAmount: e.target.value === '' ? 0 : Number(e.target.value) })}
+                    placeholder="如: 50000"
                     className="w-full border border-neutral-900 p-2 text-sm bg-white"
                   />
                 </div>
@@ -419,6 +472,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     type="text"
                     value={formGoal.name}
                     onChange={e => setFormGoal({ ...formGoal, name: e.target.value })}
+                    placeholder="如: 退休养老资金 / 购房储备金"
                     className="w-full border border-neutral-900 p-2 text-sm bg-white"
                   />
                 </div>
@@ -426,8 +480,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   <label className="block text-xs font-semibold text-neutral-700 mb-1">目标金额 (元) *</label>
                   <input
                     type="number"
-                    value={formGoal.targetAmount}
-                    onChange={e => setFormGoal({ ...formGoal, targetAmount: Number(e.target.value) })}
+                    value={formGoal.targetAmount || ''}
+                    onChange={e => setFormGoal({ ...formGoal, targetAmount: e.target.value === '' ? 0 : Number(e.target.value) })}
+                    placeholder="如: 500000"
                     className="w-full border border-neutral-900 p-2 text-sm bg-white"
                   />
                 </div>
@@ -525,6 +580,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               </div>
 
               <div className="space-y-3">
+                {formHoldings.length === 0 && (
+                  <div className="border border-dashed border-neutral-300 p-6 text-center text-xs text-neutral-500 bg-neutral-50/50 space-y-1">
+                    <PieChart className="w-8 h-8 mx-auto text-neutral-300 mb-1" />
+                    <p className="font-semibold text-neutral-700">暂无持仓数据（全新空白状态）</p>
+                    <p className="text-[11px] text-neutral-400">请在上方搜索框输入股票/基金/加密资产代码或名称（如 600519、NVDA、BTC），或直接点击【进入下一步】。</p>
+                  </div>
+                )}
                 {formHoldings.map((h, i) => (
                   <div key={h.id} className="border border-neutral-800 p-3 bg-white space-y-2 shadow-xs">
                     <div className="flex justify-between items-center border-b border-neutral-200 pb-2">

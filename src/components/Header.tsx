@@ -21,13 +21,13 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenAuth,
   onLogout
 }) => {
-  const [historyMenuOpen, setHistoryMenuOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
   const navItems = [
     { id: 'home', label: '首页' },
     { id: 'assets', label: '资产' },
+    { id: 'vibe-research', label: 'Vibe研报' },
     { id: 'advisor', label: '顾问' },
     { id: 'debate', label: '多空博弈' },
     { id: 'observation', label: '持仓观测' },
@@ -36,7 +36,6 @@ export const Header: React.FC<HeaderProps> = ({
 
   const handleTabClick = (tabId: string) => {
     setActiveTab(tabId);
-    setHistoryMenuOpen(false);
     setMoreMenuOpen(false);
     setUserMenuOpen(false);
   };
@@ -75,54 +74,15 @@ export const Header: React.FC<HeaderProps> = ({
             );
           })}
 
-          {/* 历史记录 Dropdown */}
-          <div className="relative">
-            <button
-              onClick={() => {
-                setHistoryMenuOpen(!historyMenuOpen);
-                setMoreMenuOpen(false);
-                setUserMenuOpen(false);
-              }}
-              className={`px-4 py-1.5 text-sm font-medium flex items-center space-x-1 transition-colors ${
-                ['history-evidence', 'history-decision'].includes(activeTab)
-                  ? 'bg-white text-black font-semibold border border-black'
-                  : 'text-neutral-300 hover:text-white hover:bg-neutral-800'
-              }`}
-            >
-              <span>历史记录</span>
-              <ChevronDown className="w-3.5 h-3.5" />
-            </button>
-
-            {historyMenuOpen && (
-              <div className="absolute left-0 mt-1 w-44 bg-neutral-900 border border-neutral-700 shadow-xl z-50 py-1 text-sm">
-                <button
-                  onClick={() => handleTabClick('history-evidence')}
-                  className="w-full text-left px-4 py-2 hover:bg-neutral-800 text-neutral-200 flex items-center gap-2"
-                >
-                  <Clock className="w-4 h-4 text-amber-500" />
-                  <span>证据实验室</span>
-                </button>
-                <button
-                  onClick={() => handleTabClick('history-decision')}
-                  className="w-full text-left px-4 py-2 hover:bg-neutral-800 text-neutral-200 flex items-center gap-2"
-                >
-                  <FileText className="w-4 h-4 text-emerald-500" />
-                  <span>决策日志</span>
-                </button>
-              </div>
-            )}
-          </div>
-
           {/* 更多 Dropdown */}
           <div className="relative">
             <button
               onClick={() => {
                 setMoreMenuOpen(!moreMenuOpen);
-                setHistoryMenuOpen(false);
                 setUserMenuOpen(false);
               }}
               className={`px-4 py-1.5 text-sm font-medium flex items-center space-x-1 transition-colors ${
-                ['more-signals', 'more-notary', 'more-health', 'more-settings'].includes(activeTab)
+                ['history-evidence', 'history-decision', 'more-notary', 'more-health'].includes(activeTab)
                   ? 'bg-white text-black font-semibold border border-black'
                   : 'text-neutral-300 hover:text-white hover:bg-neutral-800'
               }`}
@@ -134,19 +94,20 @@ export const Header: React.FC<HeaderProps> = ({
             {moreMenuOpen && (
               <div className="absolute left-0 mt-1 w-48 bg-neutral-900 border border-neutral-700 shadow-xl z-50 py-1 text-sm">
                 <button
-                  onClick={() => handleTabClick('more-signals')}
-                  className="w-full text-left px-4 py-2 hover:bg-neutral-800 text-neutral-200 flex items-center justify-between"
+                  onClick={() => handleTabClick('history-evidence')}
+                  className="w-full text-left px-4 py-2 hover:bg-neutral-800 text-neutral-200 flex items-center gap-2"
                 >
-                  <span className="flex items-center gap-2">
-                    <Bell className="w-4 h-4 text-rose-400" />
-                    提醒中心
-                  </span>
-                  {unreadCount > 0 && (
-                    <span className="bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold">
-                      {unreadCount}
-                    </span>
-                  )}
+                  <Clock className="w-4 h-4 text-amber-500" />
+                  <span>证据实验室</span>
                 </button>
+                <button
+                  onClick={() => handleTabClick('history-decision')}
+                  className="w-full text-left px-4 py-2 hover:bg-neutral-800 text-neutral-200 flex items-center gap-2 border-b border-neutral-800 pb-2"
+                >
+                  <FileText className="w-4 h-4 text-emerald-500" />
+                  <span>决策日志</span>
+                </button>
+
                 <button
                   onClick={() => handleTabClick('more-notary')}
                   className="w-full text-left px-4 py-2 hover:bg-neutral-800 text-neutral-200 flex items-center gap-2"
@@ -160,13 +121,6 @@ export const Header: React.FC<HeaderProps> = ({
                 >
                   <Activity className="w-4 h-4 text-sky-400" />
                   <span>系统健康</span>
-                </button>
-                <button
-                  onClick={() => handleTabClick('more-settings')}
-                  className="w-full text-left px-4 py-2 hover:bg-neutral-800 text-neutral-200 flex items-center gap-2 border-t border-neutral-800"
-                >
-                  <Settings className="w-4 h-4 text-neutral-400" />
-                  <span>设置</span>
                 </button>
               </div>
             )}
@@ -201,7 +155,6 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               onClick={() => {
                 setUserMenuOpen(!userMenuOpen);
-                setHistoryMenuOpen(false);
                 setMoreMenuOpen(false);
               }}
               className="flex items-center space-x-2 bg-neutral-800 hover:bg-neutral-700 px-3 py-1 rounded-full text-xs font-medium text-neutral-200 transition"

@@ -1,4 +1,4 @@
-import { Holding, InvestmentGoal, FinancialProfile, RiskQuestion, AlertSignal, MarketNews, ScenarioPlan, AgentRunHistory, DecisionRecord, DeepReport } from '../types';
+import { Holding, InvestmentGoal, FinancialProfile, RiskQuestion, AlertSignal, MarketNews, ScenarioPlan, AgentRunHistory, DecisionRecord, DeepReport, VibeResearchNote } from '../types';
 
 export const INITIAL_HOLDINGS: Holding[] = [
   {
@@ -32,6 +32,50 @@ export const INITIAL_HOLDINGS: Holding[] = [
     quantity: 10000,
     currentUnitPrice: 3.65,
     costPrice: 3.50,
+    lastUpdated: '07/30 11:50'
+  },
+  {
+    id: 'h-4',
+    name: '英伟达',
+    code: 'NVDA',
+    category: '股票',
+    industry: '美股科技/AI算力',
+    quantity: 200,
+    currentUnitPrice: 118.50,
+    costPrice: 95.00,
+    lastUpdated: '07/30 11:50'
+  },
+  {
+    id: 'h-5',
+    name: '苹果公司',
+    code: 'AAPL',
+    category: '股票',
+    industry: '美股科技/消费电子',
+    quantity: 120,
+    currentUnitPrice: 222.00,
+    costPrice: 198.00,
+    lastUpdated: '07/30 11:50'
+  },
+  {
+    id: 'h-6',
+    name: '比特币',
+    code: 'BTC/USDT',
+    category: '加密资产',
+    industry: '加密货币/数字黄金',
+    quantity: 0.8,
+    currentUnitPrice: 66000.00,
+    costPrice: 58000.00,
+    lastUpdated: '07/30 11:50'
+  },
+  {
+    id: 'h-7',
+    name: '以太坊',
+    code: 'ETH/USDT',
+    category: '加密资产',
+    industry: '智能合约生态',
+    quantity: 6.5,
+    currentUnitPrice: 3450.00,
+    costPrice: 3100.00,
     lastUpdated: '07/30 11:50'
   }
 ];
@@ -315,10 +359,26 @@ export const INITIAL_DECISION_RECORDS: DecisionRecord[] = [
   {
     id: 'dec-1',
     date: '2026-07-29',
-    targetName: '中青旅 (600138.SH)',
+    targetName: '中青旅 (600138.SH) [A股]',
     suggestion: '建立 -25% 止损观测线，补录行业逻辑',
     status: '模拟采纳',
     reason: '认可集中度风险提示，暂不急于杀跌，先通过分支实验室观察'
+  },
+  {
+    id: 'dec-2',
+    date: '2026-07-28',
+    targetName: '英伟达 (NVDA) [美股]',
+    suggestion: '突破历史高点后减持 10% 锁定收益，保留核心仓位',
+    status: '模拟采纳',
+    reason: 'Blackwell 芯片量产信号确认，分批锁定 AI 算力龙头收益'
+  },
+  {
+    id: 'dec-3',
+    date: '2026-07-27',
+    targetName: '比特币 (BTC) [加密资产]',
+    suggestion: '突破 $65,000 后开启按月定投再平衡策略',
+    status: '模拟采纳',
+    reason: '现货 ETF 机构净流入创季度新高，控制加密资产占总资产比重在 15% 以内'
   }
 ];
 
@@ -346,3 +406,113 @@ export const INITIAL_REPORTS: DeepReport[] = [
     fingerprintSha256: 'a5134c3ba1042dcac1b760510ff6bfd7a22915001'
   }
 ];
+
+export const INITIAL_VIBE_RESEARCH_NOTES: VibeResearchNote[] = [
+  {
+    id: 'vibe-1',
+    title: '英伟达 (NVDA) AI推理计算与Blackwell集群产能深度调研',
+    tickerCode: 'NVDA.US',
+    category: 'AI/科技',
+    vibeScore: 88,
+    vibeStatus: '极度FOMO',
+    bullThesis: '数据中心推理需求暴增，Blackwell 架构交付周期缩短，云厂商资本支出维持 40%+ 年增长。',
+    bearThesis: 'ASIC 自研芯片替代加速，供应链 CoWoS 封装瓶颈，客户资本开支投资回报率 (ROI) 质询声音放大。',
+    valuationRange: '目标估值区间 $135 - $165',
+    targetPriceEstimate: '$150.00',
+    keyCatalysts: ['GTC 开发者大会', 'Blackwell 芯片批量出货', '大模型推理成本下降'],
+    contentMarkdown: `### 英伟达 (NVDA) 算力产业链深度研究报告
+
+#### 1. 基本面与算力需求趋势
+- **Blackwell B200 / GB200 系统**：随着超级计算机与云厂商大模型推理与多模态模型训练落地，单集群 GPU 部署规模由 10k 提升至 100k。
+- **毛利率与盈利质量**：预计 FY2027 数据中心业务营收增速维持在 35% 以上，非 GAAP 毛利率维持在 73-75% 优秀区间。
+
+#### 2. Vibe 情绪与筹码分布 (Score: 88/100)
+- 市场讨论热度处于高位极度 FOMO 区，机构与散户对 Blackwell 芯片产能爬坡高度关注。
+- 建议逢低分批配置，避免在爆发性高开日盲目追高。`,
+    tags: ['AI芯片', '美股核心', '算力霸主', 'Vibe爆表'],
+    createdAt: '2026-08-01 10:30',
+    author: 'Vibe Research AI Agent',
+    verifiedHash: '0x9d2a4e8b3f11c702a4bc0892',
+    likesCount: 142
+  },
+  {
+    id: 'vibe-2',
+    title: '红利资产与高股息国企: 现金流防御与分红率估值修复研报',
+    tickerCode: '510880.SH',
+    category: '高股息/消费',
+    vibeScore: 74,
+    vibeStatus: '多头共振',
+    bullThesis: '无风险利率下行背景下 4.8% 以上股息率具备极强确定性，央国企市值管理考核长效驱动。',
+    bearThesis: '交易拥挤度处于历史 85% 分位，短期机构有获利了结与向成长股切换的调仓需求。',
+    valuationRange: '股息收益率 4.5% - 5.5% 动态防御',
+    targetPriceEstimate: '估值溢价 15%',
+    keyCatalysts: ['上市公司中报分红预案', '央企市值管理细则落地', '国债收益率变动'],
+    contentMarkdown: `### 上证红利与央企高股息资产配置可行性研究
+
+#### 1. 资产防线与现金流优势
+- **股息率溢价**：10年期国债收益率维持低位，红利ETF自由现金流收益率与股息分红率保持在 4.5% 以上，安全边际极高。
+- **政策避风港**：国资委强化上市公司质量提升与分红考核，红利资产具备长期沉淀价值。
+
+#### 2. 配置与防线建议
+- 适合作为组合中的“底仓现金流盾”，可按月定投或在估值回调 3%-5% 时进行筹码补充。`,
+    tags: ['红利指数', '避险防御', '稳健现金流', '央国企改革'],
+    createdAt: '2026-08-01 09:15',
+    author: 'Vibe Research AI Agent',
+    verifiedHash: '0x1a8b9f3e4c7d02e88a91b2c4',
+    likesCount: 98
+  },
+  {
+    id: 'vibe-3',
+    title: '文旅与景区复苏: 中青旅 (600138.SH) 乌镇/古北水镇客流与业绩弹性分析',
+    tickerCode: '600138.SH',
+    category: '高股息/消费',
+    vibeScore: 45,
+    vibeStatus: '分歧蓄势',
+    bullThesis: '暑期旅游旺季与古镇体验升级，客单价修复与出入境旅行社业务减亏。',
+    bearThesis: '消费意愿边际放缓，客单价提升受限，前期买入成本偏高导致持仓处于被动套牢区。',
+    valuationRange: '目标估值 7.8 - 9.2 元',
+    targetPriceEstimate: '8.50 元',
+    keyCatalysts: ['暑期景区客流统计', '中报业绩预告', '会展业务订单改善'],
+    contentMarkdown: `### 中青旅 (600138.SH) 持仓专项质询研报
+
+#### 1. 当前持仓困境与基本面解剖
+- 成本价 10.00 元 vs 当前价 7.16 元（浮亏 -28.4%），主要原因为景区客单价消费弹性不及预期与前期板块高估值消化。
+- 乌镇景区经营整体稳定，古北水镇及旅行社业务仍在减亏恢复阶段。
+
+#### 2. 多空博弈与应对策略
+- **策略 A（被动持有）**：设 -30% 铁律止损线，等待暑期客流数据验证与估值修复。
+- **策略 B（调仓换股）**：分批调仓至沪深300ETF或红利指数，降低单一标的风险集中度。`,
+    tags: ['持仓相关', '景区文旅', '估值修复', '消费复苏'],
+    createdAt: '2026-07-31 16:20',
+    author: 'WealthOS 研报中心',
+    verifiedHash: '0x7c3f1e9b2a8d4001c6e5a7b8',
+    likesCount: 56
+  },
+  {
+    id: 'vibe-4',
+    title: '以太坊 ETF 资金流入与 L2 质押收益率变动深度研报',
+    tickerCode: 'ETH.CC',
+    category: 'Web3/加密',
+    vibeScore: 82,
+    vibeStatus: '极度FOMO',
+    bullThesis: '现货 ETF 机构净流入持续扩展，Staking 收益率稳定在 3.2%，DeFi 锁仓量 TVL 创新高。',
+    bearThesis: 'Gas 费持续走低挤压网络收入，解质押窗口期可能产生短期流动性抛压。',
+    valuationRange: '$3,400 - $4,200',
+    targetPriceEstimate: '$3,800.00',
+    keyCatalysts: ['Pectra 升级', '美联储降息预期', 'Layer2 费用减免'],
+    contentMarkdown: `### 以太坊 (Ethereum) 生态与机构资金流深度追踪
+
+#### 1. 现货 ETF 机构持仓与网络质押
+- 美股 ETH 现货 ETF 净流入资金持续突破新高，机构投资者将其作为 Smart Contract 基础设施配置。
+- 质押率上升锁定了约 28% 的流通量，限制了交易所筹码抛压。
+
+#### 2. Vibe 情绪与风险测算
+- 氛围指数 82/100，属于热度升温期。注意美联储货币政策与宏观避险情绪对加密资产波动的传导影响。`,
+    tags: ['Web3', 'Ethereum', 'DeFi', 'ETF资金流'],
+    createdAt: '2026-07-31 11:00',
+    author: 'Vibe Research AI Agent',
+    verifiedHash: '0x4e5d6c7b8a901f2e3d4c5b6a',
+    likesCount: 115
+  }
+];
+

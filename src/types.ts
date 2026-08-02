@@ -133,3 +133,24 @@ export interface AdvisorSession {
   updatedAt: string;
   messages: AdvisorMessage[];
 }
+
+export interface VibeResearchNote {
+  id: string;
+  title: string;
+  tickerCode: string;
+  category: 'AI/科技' | '高股息/消费' | '新能源/半导体' | '宏观/商品' | 'Web3/加密';
+  vibeScore: number; // 0 - 100 Vibe Sentiment Index
+  vibeStatus: '极度FOMO' | '多头共振' | '分歧蓄势' | '估值修复' | '恐慌抛售';
+  bullThesis: string;
+  bearThesis: string;
+  valuationRange: string;
+  targetPriceEstimate: string;
+  keyCatalysts: string[];
+  contentMarkdown: string;
+  tags: string[];
+  createdAt: string;
+  author: string;
+  verifiedHash?: string;
+  likesCount?: number;
+}
+
