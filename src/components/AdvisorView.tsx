@@ -1,5 +1,17 @@
 import React, { useState } from 'react';
-import { Send, Plus, Search, Sparkles, Table, Image, FileText, Cpu, User, Bot, Loader2 } from 'lucide-react';
+import {
+  Send,
+  Plus,
+  Search,
+  Sparkles,
+  Table,
+  Image,
+  FileText,
+  Cpu,
+  User,
+  Bot,
+  Loader2
+} from 'lucide-react';
 import { AdvisorMessage, AdvisorSession, Holding, FinancialProfile, InvestmentGoal } from '../types';
 
 interface AdvisorViewProps {
@@ -22,7 +34,7 @@ export const AdvisorView: React.FC<AdvisorViewProps> = ({
         {
           id: 'm-1',
           sender: 'assistant',
-          text: `你好，${profile.nickname || 'reyno'}！我是你的 WealthOS 智能理财顾问。\n\n我已读取你当前的财务账本：\n- 总持仓市值: ¥${holdings.reduce((s, h) => s + h.quantity * h.currentUnitPrice, 0).toLocaleString()}\n- 首要目标: ${goal.name} (目标¥${goal.targetAmount.toLocaleString()}，2027年达成)\n- 应急金覆盖: ${profile.emergencyFundMonths} 个月\n\n有什么我可以帮你的？比如：分析当前持仓风险、模拟买房首付规划或重构组合比例。`,
+          text: `你好，${profile.nickname || '投资者'}！我是你的 WealthOS 智能理财顾问。\n\n我已读取你当前的财务账本：\n- 总持仓市值: ¥${holdings.reduce((s, h) => s + h.quantity * h.currentUnitPrice, 0).toLocaleString()}\n- 首要目标: ${goal.name || '未设定'} (目标¥${goal.targetAmount.toLocaleString()}，${goal.targetDate || '未设定期限'})\n- 应急金覆盖: ${profile.emergencyFundMonths} 个月\n\n有什么我可以帮你的？比如：分析当前持仓风险、模拟买房首付规划或重构组合比例。`,
           timestamp: '11:50'
         }
       ]
@@ -31,7 +43,9 @@ export const AdvisorView: React.FC<AdvisorViewProps> = ({
 
   const [activeSessionId, setActiveSessionId] = useState('sess-1');
   const [inputText, setInputText] = useState('');
-  const [selectedMode, setSelectedMode] = useState<'普通模式' | 'AI 表格' | '图像生成' | '报告生成' | '深度研究'>('普通模式');
+  const [selectedMode, setSelectedMode] = useState<
+    '普通模式' | 'AI 表格' | '图像生成' | '报告生成' | '深度研究'
+  >('普通模式');
   const [searchFilter, setSearchFilter] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
@@ -67,12 +81,16 @@ export const AdvisorView: React.FC<AdvisorViewProps> = ({
       mode: selectedMode
     };
 
-    // Append user message locally
     const updatedMessages = [...activeSession.messages, userMsg];
     setSessions(
       sessions.map(s =>
         s.id === activeSession.id
-          ? { ...s, title: text.length > 12 ? text.substring(0, 12) + '...' : text, messages: updatedMessages, updatedAt: '刚刚' }
+          ? {
+              ...s,
+              title: text.length > 12 ? text.substring(0, 12) + '...' : text,
+              messages: updatedMessages,
+              updatedAt: '刚刚'
+            }
           : s
       )
     );
@@ -108,7 +126,7 @@ export const AdvisorView: React.FC<AdvisorViewProps> = ({
             : s
         )
       );
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error(e);
       const errorMsg: AdvisorMessage = {
         id: `m-bot-${Date.now()}`,
@@ -144,88 +162,100 @@ export const AdvisorView: React.FC<AdvisorViewProps> = ({
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Title */}
-      <div className="border-b border-neutral-900 pb-3">
-        <div className="text-xs font-mono uppercase text-[#c85a46] font-semibold tracking-wider">顾问</div>
-        <h1 className="text-3xl font-serif font-bold text-neutral-900 mt-1">WealthOS AI 智能顾问</h1>
-        <p className="text-xs text-neutral-500 mt-0.5">用大白话聊理财，用结构化做决策。全量结合你的实时持仓与风控指标。</p>
+      {/* Page Title */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 px-1">
+        <div>
+          <div className="text-xs font-mono uppercase text-[#4F46E5] font-semibold tracking-wider">
+            AI ADVISOR · 智能顾问
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#2E3440] mt-1 tracking-tight">
+            WealthOS AI 智能顾问
+          </h1>
+          <p className="text-xs sm:text-sm text-[#5A657A] mt-1">
+            用大白话聊理财，用结构化做决策。全量结合你的实时持仓与风控指标。
+          </p>
+        </div>
+        <div className="text-xs font-mono text-[#5A657A] tabular-nums">
+          上下文关联持仓: <strong className="text-[#2E3440]">{holdings.length} 笔</strong>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 border border-neutral-900 bg-[#fbfbf8] shadow-sm min-h-[600px]">
-        
+      {/* Main Split Workspace */}
+      <div className="neu-card-lg grid grid-cols-1 lg:grid-cols-12 min-h-[640px] overflow-hidden">
         {/* Left Drawer: Session List */}
-        <div className="lg:col-span-3 border-r border-neutral-900 p-4 bg-white flex flex-col justify-between">
+        <aside className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-[#A3B1C6]/35 p-5 flex flex-col justify-between gap-5">
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <span className="font-bold text-sm font-serif text-neutral-900">你的会话</span>
+              <span className="font-bold text-sm text-[#2E3440]">你的会话</span>
               <button
                 onClick={handleNewSession}
-                className="p-1 border border-neutral-900 bg-neutral-100 hover:bg-neutral-200 text-neutral-800"
+                className="neu-icon-btn w-8 h-8 cursor-pointer"
                 title="新建对话"
+                aria-label="新建对话"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4 text-[#4F46E5]" />
               </button>
             </div>
 
             {/* Search sessions */}
             <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-neutral-400" />
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#5A657A] pointer-events-none" />
               <input
                 type="text"
                 placeholder="搜索对话..."
                 value={searchFilter}
                 onChange={e => setSearchFilter(e.target.value)}
-                className="w-full border border-neutral-300 pl-8 pr-2 py-1 text-xs bg-neutral-50"
+                className="neu-input w-full pl-9 pr-3 py-2 text-xs"
               />
             </div>
 
             {/* Session Items */}
-            <div className="space-y-1 overflow-y-auto max-h-[420px]">
+            <div className="space-y-2 overflow-y-auto max-h-[420px] pr-0.5">
               {sessions
                 .filter(s => s.title.includes(searchFilter))
                 .map(s => {
                   const isSelected = s.id === activeSessionId;
                   return (
-                    <div
+                    <button
                       key={s.id}
+                      type="button"
                       onClick={() => setActiveSessionId(s.id)}
-                      className={`p-2.5 text-xs cursor-pointer border transition flex items-center justify-between ${
+                      className={`w-full text-left px-3.5 py-2.5 text-xs cursor-pointer transition flex items-center justify-between gap-2 rounded-[14px] ${
                         isSelected
-                          ? 'border-black bg-neutral-100 font-bold text-neutral-900'
-                          : 'border-transparent hover:bg-neutral-50 text-neutral-600'
+                          ? 'neu-btn-pressed font-semibold text-[#4F46E5]'
+                          : 'text-[#3B4252] hover:bg-[#FFFFFF]/35'
                       }`}
                     >
-                      <span className="truncate max-w-[130px]">{s.title}</span>
-                      <span className="text-[10px] text-neutral-400">{s.updatedAt}</span>
-                    </div>
+                      <span className="truncate">{s.title}</span>
+                      <span className="text-[10px] text-[#5A657A] font-mono tabular-nums shrink-0">
+                        {s.updatedAt}
+                      </span>
+                    </button>
                   );
                 })}
             </div>
           </div>
 
-          <div className="pt-4 border-t border-neutral-200 text-[11px] text-neutral-400">
-            上下文关联持仓: <strong className="text-neutral-800">{holdings.length} 笔</strong>
+          <div className="pt-4 border-t border-[#A3B1C6]/30 text-[11px] text-[#5A657A] font-mono">
+            实时账本已同步 · {holdings.length} 笔资产
           </div>
-        </div>
+        </aside>
 
         {/* Right Q&A Workspace */}
-        <div className="lg:col-span-9 flex flex-col justify-between p-6 bg-[#fbfbf8]">
-          
-          {/* Top Bar Mode Toggles */}
+        <section className="lg:col-span-9 flex flex-col justify-between p-5 sm:p-6 gap-5">
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2 border-b border-neutral-300 pb-3">
-              <span className="text-xs font-semibold text-neutral-500 mr-2">推演模式:</span>
+            {/* Mode Segmented Controls */}
+            <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-[#A3B1C6]/35">
+              <span className="text-xs font-semibold text-[#5A657A] mr-1">推演模式:</span>
               {modeList.map(m => {
                 const Icon = m.icon;
                 const isActive = selectedMode === m.name;
                 return (
                   <button
                     key={m.name}
-                    onClick={() => setSelectedMode(m.name as any)}
-                    className={`px-3 py-1 text-xs font-semibold border flex items-center gap-1.5 transition ${
-                      isActive
-                        ? 'bg-black text-white border-black'
-                        : 'bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-100'
+                    onClick={() => setSelectedMode(m.name)}
+                    className={`px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
+                      isActive ? 'neu-btn-pressed text-[#4F46E5]' : 'neu-btn text-[#3B4252]'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
@@ -235,101 +265,109 @@ export const AdvisorView: React.FC<AdvisorViewProps> = ({
               })}
             </div>
 
-            {/* Quick Prompt Pills */}
-            <div className="space-y-1.5">
-              <div className="text-[11px] font-mono text-neutral-400 uppercase">提问建议 / 快速探查</div>
+            {/* Quick Prompt Suggestions */}
+            <div className="space-y-2">
+              <div className="text-[11px] font-mono text-[#5A657A] uppercase tracking-wider">
+                提问建议 / 快速探查
+              </div>
               <div className="flex flex-wrap gap-2">
                 {quickPrompts.map((qp, idx) => (
                   <button
                     key={idx}
                     onClick={() => handleSendMessage(qp)}
-                    className="text-[11px] text-neutral-800 bg-white border border-neutral-800 px-3 py-1 hover:bg-neutral-100 text-left"
+                    className="neu-btn text-[11px] text-[#3B4252] px-3.5 py-2 text-left cursor-pointer"
                   >
-                    💡 {qp}
+                    {qp}
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Chat Messages Log */}
-            <div className="space-y-4 py-4 max-h-[400px] overflow-y-auto pr-2">
+            {/* Chat Messages Log inside Recessed Reading Well */}
+            <div className="neu-inset p-4 sm:p-5 space-y-4 max-h-[380px] overflow-y-auto">
               {activeSession.messages.map((msg) => {
                 const isUser = msg.sender === 'user';
                 return (
                   <div
                     key={msg.id}
-                    className={`flex items-start space-x-3 ${isUser ? 'flex-row-reverse space-x-reverse' : ''}`}
+                    className={`flex items-start gap-3 ${isUser ? 'flex-row-reverse' : ''}`}
                   >
                     <div
-                      className={`w-8 h-8 rounded-full border border-neutral-900 flex items-center justify-center shrink-0 ${
-                        isUser ? 'bg-black text-white' : 'bg-[#c85a46] text-white'
+                      className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
+                        isUser
+                          ? 'bg-[#4F46E5] text-white shadow-[-3px_-3px_6px_#FFFFFF,3px_3px_6px_#A3B1C6]'
+                          : 'neu-card-sm text-[#4F46E5]'
                       }`}
                     >
                       {isUser ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
                     </div>
 
                     <div
-                      className={`max-w-2xl p-4 text-xs leading-relaxed border shadow-xs ${
+                      className={`max-w-2xl p-4 text-xs leading-relaxed rounded-[16px] ${
                         isUser
-                          ? 'bg-neutral-900 text-white border-neutral-900'
-                          : 'bg-white text-neutral-800 border-neutral-900 whitespace-pre-line'
+                          ? 'bg-gradient-to-br from-[#5B52F0] to-[#4F46E5] text-white shadow-[-4px_-4px_10px_#FFFFFF,4px_4px_10px_#A3B1C6]'
+                          : 'neu-card-sm text-[#2E3440] whitespace-pre-line'
                       }`}
                     >
-                      <div className="flex items-center justify-between text-[10px] opacity-70 mb-1 border-b border-neutral-200/30 pb-1">
-                        <span>{isUser ? profile.nickname || '用户' : 'WealthOS Agent'}</span>
-                        <span>{msg.timestamp}</span>
+                      <div
+                        className={`flex items-center justify-between text-[10px] mb-1.5 pb-1.5 border-b font-mono ${
+                          isUser
+                            ? 'text-white/80 border-white/20'
+                            : 'text-[#5A657A] border-[#A3B1C6]/30'
+                        }`}
+                      >
+                        <span className="font-semibold">
+                          {isUser ? profile.nickname || '用户' : 'WealthOS Agent'}
+                        </span>
+                        <span className="tabular-nums">{msg.timestamp}</span>
                       </div>
-                      <p>{msg.text}</p>
+                      <p className="leading-relaxed">{msg.text}</p>
                     </div>
                   </div>
                 );
               })}
 
               {isLoading && (
-                <div className="flex items-center space-x-2 text-xs text-neutral-500 py-2">
-                  <Loader2 className="w-4 h-4 animate-spin text-[#c85a46]" />
+                <div className="flex items-center gap-2 text-xs text-[#4F46E5] font-mono py-2 px-1">
+                  <Loader2 className="w-4 h-4 animate-spin" />
                   <span>Agent 协同推演中，结合实时持仓与目标精算...</span>
                 </div>
               )}
             </div>
           </div>
 
-          {/* Bottom Chat Input Box */}
-          <div className="pt-4 border-t border-neutral-900">
-            <div className="relative border border-neutral-900 bg-white shadow-sm p-2">
-              <textarea
-                rows={3}
-                value={inputText}
-                onChange={e => setInputText(e.target.value)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    handleSendMessage();
-                  }
-                }}
-                placeholder="向顾问提问，例如：“我想三年后在杭州买房首付，如何安排资产配置？”（按 Enter 发送）"
-                className="w-full text-xs bg-transparent focus:outline-none resize-none p-1"
-              />
+          {/* Bottom Chat Input Dock */}
+          <div className="neu-inset p-3 space-y-2.5">
+            <textarea
+              rows={3}
+              value={inputText}
+              onChange={e => setInputText(e.target.value)}
+              onKeyDown={e => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  handleSendMessage();
+                }
+              }}
+              placeholder="向顾问提问，例如：“我想三年后在杭州买房首付，如何安排资产配置？”（按 Enter 发送）"
+              className="w-full text-xs sm:text-sm text-[#2E3440] placeholder-[#5A657A]/70 bg-transparent focus:outline-none resize-none px-1.5 pt-1"
+            />
 
-              <div className="flex items-center justify-between border-t border-neutral-200 pt-2 mt-1">
-                <span className="text-[10px] font-mono text-neutral-400">
-                  当前模式: {selectedMode}
-                </span>
+            <div className="flex items-center justify-between border-t border-[#A3B1C6]/30 pt-2.5 px-1">
+              <span className="text-[11px] font-mono text-[#5A657A]">
+                当前模式: <strong className="text-[#4F46E5]">{selectedMode}</strong>
+              </span>
 
-                <button
-                  onClick={() => handleSendMessage()}
-                  disabled={!inputText.trim() || isLoading}
-                  className="bg-black text-white px-4 py-1.5 text-xs font-bold hover:bg-neutral-800 disabled:opacity-40 flex items-center space-x-1"
-                >
-                  <span>发送提问</span>
-                  <Send className="w-3.5 h-3.5" />
-                </button>
-              </div>
+              <button
+                onClick={() => handleSendMessage()}
+                disabled={!inputText.trim() || isLoading}
+                className="neu-btn-primary px-5 py-2 text-xs disabled:opacity-45 flex items-center gap-1.5 cursor-pointer"
+              >
+                <span>发送提问</span>
+                <Send className="w-3.5 h-3.5" />
+              </button>
             </div>
           </div>
-
-        </div>
-
+        </section>
       </div>
     </div>
   );

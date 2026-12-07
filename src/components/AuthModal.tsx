@@ -36,119 +36,116 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white border-2 border-neutral-900 w-full max-w-md p-6 shadow-2xl space-y-5">
+    <div className="fixed inset-0 z-50 bg-[#2E3440]/35 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="neu-modal w-full max-w-md p-6 sm:p-7 space-y-5">
         
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
-          <div className="flex items-center space-x-2">
-            <div className="w-8 h-8 bg-black text-white flex items-center justify-center rounded-full">
-              <Shield className="w-4 h-4 text-amber-400" />
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 neu-card-sm rounded-2xl flex items-center justify-center text-[#4F46E5]">
+              <Shield className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-serif font-bold text-base text-neutral-900">WealthOS 账户中心</h3>
-              <p className="text-[10px] text-neutral-500">智能目标理财与财务防线管理</p>
+              <h3 className="font-bold text-base text-[#2E3440]">WealthOS 账户中心</h3>
+              <p className="text-xs text-[#5A657A]">智能目标理财与财务防线管理</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-1 hover:bg-neutral-100 rounded text-neutral-500">
-            <X className="w-5 h-5" />
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-9 h-9 neu-icon-btn flex items-center justify-center"
+            aria-label="关闭弹窗"
+          >
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Tab Switcher */}
-        <div className="flex border-b border-neutral-300">
+        <div className="neu-divider" />
+
+        {/* Segmented Tab Switcher */}
+        <div className="neu-inset p-1.5 flex items-center gap-1.5">
           <button
+            type="button"
             onClick={() => setMode('login')}
-            className={`flex-1 py-2 text-xs font-bold transition border-b-2 ${
-              mode === 'login'
-                ? 'border-black text-black'
-                : 'border-transparent text-neutral-400 hover:text-neutral-700'
+            className={`flex-1 py-2 text-xs font-semibold rounded-[12px] transition cursor-pointer ${
+              mode === 'login' ? 'neu-card-sm text-[#4F46E5]' : 'text-[#5A657A] hover:text-[#2E3440]'
             }`}
           >
             已有账号登录
           </button>
           <button
+            type="button"
             onClick={() => setMode('register')}
-            className={`flex-1 py-2 text-xs font-bold transition border-b-2 flex items-center justify-center gap-1 ${
-              mode === 'register'
-                ? 'border-amber-600 text-amber-700'
-                : 'border-transparent text-neutral-400 hover:text-neutral-700'
+            className={`flex-1 py-2 text-xs font-semibold rounded-[12px] transition cursor-pointer flex items-center justify-center gap-1 ${
+              mode === 'register' ? 'neu-card-sm text-[#4F46E5]' : 'text-[#5A657A] hover:text-[#2E3440]'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-            <span>新用户注册 (含建档诊断)</span>
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>新用户注册</span>
           </button>
         </div>
 
         {mode === 'register' && (
-          <div className="bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900 space-y-1">
-            <div className="font-bold flex items-center gap-1">
-              <UserPlus className="w-3.5 h-3.5 text-amber-700" />
-              <span>注册流程包含【专属理财建档与投资水平诊断】</span>
+          <div className="neu-inset-sm p-3.5 text-xs text-[#3B4252] space-y-1">
+            <div className="font-semibold text-[#4F46E5] flex items-center gap-1.5">
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>包含专属理财建档与投资水平诊断</span>
             </div>
-            <p className="text-[11px] text-amber-800 leading-relaxed">
-              注册时将引导你完成问卷与财务资产填报，系统将根据回答自动评估你的<b>投资理财水平等级</b>并给出<b>定制化风控与调优建议</b>。
+            <p className="text-[11px] text-[#5A657A] leading-relaxed">
+              系统将引导你完成空白问卷与财务信息填报，评估投资理财等级并输出定制化风控建议。
             </p>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
+        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           <div>
-            <label className="block text-neutral-700 font-semibold mb-1">
-              {mode === 'register' ? '设定账号昵称 *' : '账号昵称'}
+            <label className="block text-[#3B4252] font-semibold mb-1.5">
+              {mode === 'register' ? '设定账号昵称' : '账号昵称'}
             </label>
             <div className="relative">
-              <User className="w-4 h-4 absolute left-3 top-2.5 text-neutral-400" />
+              <User className="w-4 h-4 absolute left-3.5 top-2.5 text-[#5A657A]" />
               <input
                 type="text"
                 required
                 value={inputName}
                 onChange={e => setInputName(e.target.value)}
                 placeholder="例如: reyno"
-                className="w-full border border-neutral-900 pl-9 pr-3 py-2 bg-neutral-50 text-neutral-900 font-medium"
+                className="w-full neu-input pl-10 pr-3 py-2.5 text-sm font-medium"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-neutral-700 font-semibold mb-1">
+            <label className="block text-[#3B4252] font-semibold mb-1.5">
               {mode === 'register' ? '设置登录密码' : '密码 (体验模式免密)'}
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 absolute left-3 top-2.5 text-neutral-400" />
+              <Lock className="w-4 h-4 absolute left-3.5 top-2.5 text-[#5A657A]" />
               <input
                 type="password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full border border-neutral-900 pl-9 pr-3 py-2 bg-neutral-50"
+                className="w-full neu-input pl-10 pr-3 py-2.5 text-sm"
               />
             </div>
           </div>
 
-          {mode === 'login' ? (
-            <button
-              type="submit"
-              className="w-full bg-black text-white py-2.5 text-xs font-bold hover:bg-neutral-800 transition shadow-sm"
-            >
-              登 录 / 进入工作台
-            </button>
-          ) : (
-            <button
-              type="submit"
-              className="w-full bg-gradient-to-r from-amber-600 to-amber-700 text-white py-2.5 text-xs font-bold hover:from-amber-700 hover:to-amber-800 transition flex items-center justify-center gap-1.5 shadow-md"
-            >
-              <span>确认注册 · 开始专属理财建档与水平诊断</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          )}
+          <button
+            type="submit"
+            className="w-full neu-btn-primary py-3 text-xs font-semibold flex items-center justify-center gap-1.5"
+          >
+            <span>
+              {mode === 'login' ? '登录并进入工作台' : '确认注册 · 开始建档诊断'}
+            </span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
         </form>
 
-        <p className="text-[10px] text-neutral-400 text-center">
-          所有财务账本与风险防线计算均运行在隔离环境，数据完全属于你自己。
+        <p className="text-[11px] text-[#5A657A] text-center">
+          所有财务账本与风险防线计算均在本地会话隔离运行。
         </p>
       </div>
     </div>
   );
 };
-

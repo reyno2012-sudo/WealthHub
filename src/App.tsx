@@ -159,7 +159,7 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f8f8f5] text-neutral-900 font-sans selection:bg-neutral-800 selection:text-white flex flex-col">
+    <div className="min-h-screen bg-[#E6E9EF] text-[#3B4252] font-sans selection:bg-[#4F46E5] selection:text-white flex flex-col">
       
       {/* Top Fixed Navigation Header */}
       <Header
@@ -173,7 +173,7 @@ export function App() {
       />
 
       {/* Main Workspace Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-8">
         
         {/* 1. 首页 */}
         {activeTab === 'home' && (
@@ -279,10 +279,13 @@ export function App() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-neutral-300 bg-[#f0f0ec] py-6 text-center text-xs text-neutral-500 font-mono">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>WealthOS 目标理财管家 · 跨平台资产汇总与可视化看板</span>
-          <span>Injective EVM Testnet Notary Engine Connected</span>
+      <footer className="mt-8 bg-[#E6E9EF] py-6 text-xs text-[#5A657A]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="neu-divider mb-5" />
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
+            <span>WealthOS 目标理财管家 · 跨平台资产汇总与情景模拟工作台</span>
+            <span>仅用于投资研究与模拟，不构成投资建议</span>
+          </div>
         </div>
       </footer>
 

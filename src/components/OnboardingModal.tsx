@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { X, ShieldCheck, ChevronRight, ChevronLeft, Check, Plus, Trash2, Search, Award, AlertTriangle, TrendingUp, Sparkles, PieChart, ShieldAlert, CheckCircle2 } from 'lucide-react';
+import { X, ShieldCheck, ChevronRight, ChevronLeft, Check, Plus, Trash2, Search, Award, AlertTriangle, TrendingUp, Sparkles, PieChart, CheckCircle2 } from 'lucide-react';
 import { FinancialProfile, InvestmentGoal, Holding } from '../types';
 import { RISK_QUESTIONS } from '../data/mockInitialData';
 import { lookupStockByCode, searchStockSuggestions, searchStockWithAI, StockInfo } from '../utils/stockDatabase';
+import { NeuRingGauge } from './NeuWidgets';
 
 interface OnboardingModalProps {
   isOpen: boolean;
@@ -17,8 +18,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   isOpen,
   onClose,
   profile,
-  goal,
-  holdings,
   onComplete
 }) => {
   const [currentStep, setCurrentStep] = useState<number>(1);
@@ -76,9 +75,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       });
       setFormHoldings([]);
     }
-  }, [isOpen]);
+  }, [isOpen, profile.nickname]);
 
-  // Holding search temp
   const [searchQuery, setSearchQuery] = useState('');
 
   if (!isOpen) return null;
@@ -94,7 +92,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     if (currentQuestionIndex < totalQuestions - 1) {
       setCurrentQuestionIndex(prev => prev + 1);
     } else {
-      // Step 1 done -> Step 2
       setCurrentStep(2);
     }
   };
@@ -120,7 +117,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       quantity: 1000,
       currentUnitPrice: match?.defaultPrice || 10.0,
       costPrice: match?.defaultPrice || 10.0,
-      lastUpdated: '07/30 12:00'
+      lastUpdated: '刚刚'
     };
     setFormHoldings(prev => [...prev, newH]);
 
@@ -155,14 +152,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   else if (totalScore < 30) riskLevel = '保守型';
   else if (totalScore >= 30 && totalScore <= 40) riskLevel = '稳健型';
 
-  // Investor Competency Level
   let levelTitle = 'Level 2 · 进阶实战者';
   let levelTag = '探索期';
   let levelDesc = '具备基础交易认知，能独立选择股票与基金，但对组合集中度与回撤防线的精细化控制仍需强化。';
   let healthScore = 78;
 
   if (totalScore < 30) {
-    levelTitle = 'Level 1 · 理财小白/新手';
+    levelTitle = 'Level 1 · 理财新手';
     levelTag = '觉醒期';
     levelDesc = '理财意识刚觉醒，经验与知识储备较浅。重点在于保护本金安全、建立应急金防线，避免高杠杆与追涨杀跌。';
     healthScore = 65;
@@ -183,15 +179,12 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     healthScore = 94;
   }
 
-  // Financial calculations
   const monthlySurplus = formProfile.monthlyIncome - formProfile.monthlyEssentialExpenses;
   const surplusRate = formProfile.monthlyIncome > 0 ? (monthlySurplus / formProfile.monthlyIncome) * 100 : 0;
   const totalHoldingsValue = formHoldings.reduce((s, h) => s + h.quantity * h.currentUnitPrice, 0);
 
-  // Generate dynamic recommendation bullets
   const recommendations: { type: 'alert' | 'success' | 'tip'; title: string; desc: string }[] = [];
 
-  // Emergency fund check
   if (formProfile.emergencyFundMonths < 6) {
     recommendations.push({
       type: 'alert',
@@ -206,7 +199,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     });
   }
 
-  // Surplus capacity check
   if (surplusRate < 20) {
     recommendations.push({
       type: 'alert',
@@ -217,11 +209,10 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     recommendations.push({
       type: 'tip',
       title: '结余建议：开启自动定投机制',
-      desc: `月结余约 ¥${monthlySurplus.toLocaleString()} (结余率 ${surplusRate.toFixed(0)}%)，建议将其中 30%-50% 设置为月度自动定投。`
+      desc: `月结余约 ¥${monthlySurplus.toLocaleString()}（结余率 ${surplusRate.toFixed(0)}%），建议将其中 30%-50% 设置为月度自动定投。`
     });
   }
 
-  // Holdings concentration check
   let maxHoldingWeight = 0;
   let maxHoldingName = '';
   formHoldings.forEach(h => {
@@ -237,7 +228,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     recommendations.push({
       type: 'alert',
       title: '组合风险：单一持仓集中度较高',
-      desc: `标的【${maxHoldingName}】占当前总持仓比重达 ${maxHoldingWeight.toFixed(1)}%。建议利用新入资金逐步增配 ${formGoal.preferredDirection} 等低相关标的降低单点风险。`
+      desc: `标的 ${maxHoldingName} 占当前总持仓比重达 ${maxHoldingWeight.toFixed(1)}%。建议利用新入资金逐步增配 ${formGoal.preferredDirection} 等低相关标的降低单点风险。`
     });
   } else {
     recommendations.push({
@@ -258,30 +249,35 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-[#fcfcf9] border-2 border-neutral-900 w-full max-w-2xl shadow-2xl overflow-hidden my-6">
+    <div className="fixed inset-0 z-50 bg-[#2E3440]/35 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+      <div className="neu-modal w-full max-w-2xl overflow-hidden my-6">
         
         {/* Modal Header */}
-        <div className="p-5 border-b border-neutral-800 bg-white">
-          <div className="flex items-start justify-between">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700">
+        <div className="p-6 pb-5">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-2xl neu-card-sm flex items-center justify-center text-[#4F46E5] shrink-0">
                 <ShieldCheck className="w-6 h-6" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-neutral-900 font-serif">用户注册与专属理财建档</h2>
-                <p className="text-xs text-neutral-500 mt-0.5">
-                  填写风险画像与资产信息，系统将精准评估你的<b>投资理财水平</b>并输出定制化诊断报告。
+                <h2 className="text-xl font-bold text-[#2E3440]">用户注册与专属理财建档</h2>
+                <p className="text-xs text-[#5A657A] mt-0.5">
+                  填写风险画像与资产信息，精准评估你的投资理财水平并生成定制化诊断报告。
                 </p>
               </div>
             </div>
-            <button onClick={onClose} className="p-1 hover:bg-neutral-100 rounded text-neutral-500">
-              <X className="w-5 h-5" />
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-9 h-9 neu-icon-btn flex items-center justify-center shrink-0"
+              aria-label="关闭弹窗"
+            >
+              <X className="w-4 h-4" />
             </button>
           </div>
 
           {/* Stepper Progress */}
-          <div className="mt-5 flex items-center justify-between text-xs font-semibold text-neutral-700">
+          <div className="mt-6 flex items-center justify-between gap-1 text-xs font-semibold">
             {[
               { num: 1, label: '风险测评' },
               { num: 2, label: '财务档案' },
@@ -292,68 +288,74 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               const isActive = currentStep === s.num;
               const isPassed = currentStep > s.num;
               return (
-                <div key={s.num} className="flex items-center space-x-1 sm:space-x-2">
+                <div key={s.num} className="flex items-center gap-1.5">
                   <div
-                    className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center text-xs border ${
+                    className={`w-7 h-7 rounded-full flex items-center justify-center text-xs tabular-nums transition ${
                       isPassed
-                        ? 'bg-amber-800 text-white border-amber-800'
+                        ? 'bg-[#4F46E5] text-white shadow-[-2px_-2px_5px_#FFFFFF,2px_2px_6px_rgba(79,70,229,0.35)]'
                         : isActive
-                        ? 'bg-amber-100 text-amber-900 border-amber-800 font-bold'
-                        : 'bg-neutral-100 text-neutral-400 border-neutral-300'
+                        ? 'neu-btn-pressed text-[#4F46E5] font-bold rounded-full'
+                        : 'neu-card-sm text-[#5A657A] rounded-full'
                     }`}
                   >
                     {isPassed ? <Check className="w-3.5 h-3.5" /> : s.num}
                   </div>
-                  <span className={`text-[11px] sm:text-xs ${isActive ? 'text-neutral-900 font-bold' : 'text-neutral-500'}`}>
+                  <span className={`text-[11px] sm:text-xs whitespace-nowrap ${isActive ? 'text-[#4F46E5] font-bold' : 'text-[#5A657A]'}`}>
                     {s.label}
                   </span>
-                  {s.num < 5 && <div className="w-4 sm:w-6 h-[1px] bg-neutral-300 mx-0.5 hidden sm:block" />}
                 </div>
               );
             })}
           </div>
         </div>
 
+        <div className="neu-divider mx-6" />
+
         {/* Step Content */}
-        <div className="p-6 max-h-[62vh] overflow-y-auto">
+        <div className="p-6 max-h-[60vh] overflow-y-auto">
           
           {/* STEP 1: Risk Assessment Questionnaire */}
           {currentStep === 1 && currentQuestion && (
-            <div>
-              <div className="flex items-center justify-between mb-2 text-xs text-neutral-500 uppercase tracking-wider font-mono">
-                <span>STEP 1 / 5 · 风险偏好与投资经验评估</span>
-                <span>问题 {currentQuestionIndex + 1}/{totalQuestions}</span>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between text-xs text-[#5A657A]">
+                <span>第 1 步 / 共 5 步 · 风险偏好与投资经验评估</span>
+                <span className="font-mono font-semibold text-[#4F46E5] tabular-nums">
+                  问题 {currentQuestionIndex + 1} / {totalQuestions}
+                </span>
               </div>
 
-              <div className="bg-white border border-neutral-900 p-5 rounded-none space-y-4 shadow-sm">
-                <h3 className="text-base font-bold text-neutral-900">
-                  {currentQuestion.question}
-                </h3>
-                {currentQuestion.description && (
-                  <p className="text-xs text-neutral-500">{currentQuestion.description}</p>
-                )}
+              <div className="neu-inset p-5 space-y-4">
+                <div>
+                  <h3 className="text-base font-bold text-[#2E3440]">
+                    {currentQuestion.question}
+                  </h3>
+                  {currentQuestion.description && (
+                    <p className="text-xs text-[#5A657A] mt-1">{currentQuestion.description}</p>
+                  )}
+                </div>
 
-                <div className="space-y-2 pt-2">
+                <div className="space-y-2.5 pt-1">
                   {currentQuestion.options.map((opt, idx) => {
                     const isSelected = answers[currentQuestion.id] === opt.score;
                     return (
                       <button
                         key={idx}
+                        type="button"
                         onClick={() => handleSelectOption(currentQuestion.id, opt.score)}
-                        className={`w-full text-left p-3 text-sm border rounded-none flex items-center justify-between transition ${
+                        className={`w-full text-left px-4 py-3 text-sm flex items-center justify-between transition ${
                           isSelected
-                            ? 'border-amber-700 bg-amber-50/70 text-amber-950 font-medium'
-                            : 'border-neutral-300 bg-neutral-50/50 hover:bg-white text-neutral-800'
+                            ? 'neu-btn-pressed font-semibold text-[#4F46E5]'
+                            : 'neu-btn text-[#3B4252]'
                         }`}
                       >
                         <span>{opt.label}</span>
-                        <div
-                          className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                            isSelected ? 'border-amber-700 bg-amber-700' : 'border-neutral-400'
+                        <span
+                          className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ml-3 ${
+                            isSelected ? 'bg-[#4F46E5]' : 'neu-inset-sm'
                           }`}
                         >
-                          {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
-                        </div>
+                          {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                        </span>
                       </button>
                     );
                   })}
@@ -365,90 +367,90 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           {/* STEP 2: Financial Profile */}
           {currentStep === 2 && (
             <div className="space-y-4">
-              <div className="text-xs text-neutral-500 font-mono uppercase">
-                STEP 2 / 5 · 个人与家庭财务档案
+              <div>
+                <div className="text-xs text-[#4F46E5] font-semibold">第 2 步 / 共 5 步 · 个人与家庭财务档案</div>
+                <p className="text-xs text-[#5A657A] mt-0.5">填写真实收支与防线数据，用于评估现金流稳定性。</p>
               </div>
-              <p className="text-xs text-neutral-500">填写真实收支与防线数据，用于评估现金流稳定性。</p>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">称呼 / 账号 *</label>
+                  <label className="block text-xs font-semibold text-[#3B4252] mb-1.5">称呼 / 账号 *</label>
                   <input
                     type="text"
                     value={formProfile.nickname}
                     onChange={e => setFormProfile({ ...formProfile, nickname: e.target.value })}
                     placeholder="例如: 张三 / my_account"
-                    className="w-full border border-neutral-900 p-2 text-sm bg-white"
+                    className="w-full neu-input px-3.5 py-2.5 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">年龄</label>
+                  <label className="block text-xs font-semibold text-[#3B4252] mb-1.5">年龄</label>
                   <input
                     type="number"
                     value={formProfile.age || ''}
                     onChange={e => setFormProfile({ ...formProfile, age: e.target.value === '' ? 0 : Number(e.target.value) })}
                     placeholder="如: 30"
-                    className="w-full border border-neutral-900 p-2 text-sm bg-white"
+                    className="w-full neu-input px-3.5 py-2.5 text-sm font-mono tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">家庭责任 / 状况</label>
+                  <label className="block text-xs font-semibold text-[#3B4252] mb-1.5">家庭责任 / 状况</label>
                   <input
                     type="text"
                     value={formProfile.familyStatus}
                     onChange={e => setFormProfile({ ...formProfile, familyStatus: e.target.value })}
                     placeholder="例如: 单身 / 已婚，有房贷"
-                    className="w-full border border-neutral-900 p-2 text-sm bg-white"
+                    className="w-full neu-input px-3.5 py-2.5 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">应急金可覆盖月数 *</label>
+                  <label className="block text-xs font-semibold text-[#3B4252] mb-1.5">应急金可覆盖月数 *</label>
                   <input
                     type="number"
                     value={formProfile.emergencyFundMonths || ''}
                     onChange={e => setFormProfile({ ...formProfile, emergencyFundMonths: e.target.value === '' ? 0 : Number(e.target.value) })}
                     placeholder="如: 6"
-                    className="w-full border border-neutral-900 p-2 text-sm bg-white"
+                    className="w-full neu-input px-3.5 py-2.5 text-sm font-mono tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">月度收入 (元) *</label>
+                  <label className="block text-xs font-semibold text-[#3B4252] mb-1.5">月度收入 (元) *</label>
                   <input
                     type="number"
                     value={formProfile.monthlyIncome || ''}
                     onChange={e => setFormProfile({ ...formProfile, monthlyIncome: e.target.value === '' ? 0 : Number(e.target.value) })}
                     placeholder="如: 20000"
-                    className="w-full border border-neutral-900 p-2 text-sm bg-white"
+                    className="w-full neu-input px-3.5 py-2.5 text-sm font-mono tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">月度必要支出 (元) *</label>
+                  <label className="block text-xs font-semibold text-[#3B4252] mb-1.5">月度必要支出 (元) *</label>
                   <input
                     type="number"
                     value={formProfile.monthlyEssentialExpenses || ''}
                     onChange={e => setFormProfile({ ...formProfile, monthlyEssentialExpenses: e.target.value === '' ? 0 : Number(e.target.value) })}
                     placeholder="如: 10000"
-                    className="w-full border border-neutral-900 p-2 text-sm bg-white"
+                    className="w-full neu-input px-3.5 py-2.5 text-sm font-mono tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">负债余额 (元) *</label>
+                  <label className="block text-xs font-semibold text-[#3B4252] mb-1.5">负债余额 (元) *</label>
                   <input
                     type="number"
                     value={formProfile.debtBalance || ''}
                     onChange={e => setFormProfile({ ...formProfile, debtBalance: e.target.value === '' ? 0 : Number(e.target.value) })}
                     placeholder="如: 0"
-                    className="w-full border border-neutral-900 p-2 text-sm bg-white"
+                    className="w-full neu-input px-3.5 py-2.5 text-sm font-mono tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">计划追加投资金额 (元) *</label>
+                  <label className="block text-xs font-semibold text-[#3B4252] mb-1.5">计划追加投资金额 (元) *</label>
                   <input
                     type="number"
                     value={formProfile.plannedInvestmentAmount || ''}
                     onChange={e => setFormProfile({ ...formProfile, plannedInvestmentAmount: e.target.value === '' ? 0 : Number(e.target.value) })}
                     placeholder="如: 50000"
-                    className="w-full border border-neutral-900 p-2 text-sm bg-white"
+                    className="w-full neu-input px-3.5 py-2.5 text-sm font-mono tabular-nums"
                   />
                 </div>
               </div>
@@ -458,49 +460,47 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           {/* STEP 3: Investment Goal */}
           {currentStep === 3 && (
             <div className="space-y-4">
-              <div className="text-xs text-neutral-500 font-mono uppercase">
-                STEP 3 / 5 · 核心理财目标设定
-              </div>
-              <div className="bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">
-                设定明确的资金用途与目标期限，帮你在市场剧烈波动时保持定力。
+              <div className="text-xs text-[#4F46E5] font-semibold">第 3 步 / 共 5 步 · 核心理财目标设定</div>
+              <div className="neu-inset-sm p-3.5 text-xs text-[#5A657A]">
+                设定明确的资金用途与目标期限，帮助你在市场剧烈波动时保持长期定力。
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">目标名称 *</label>
+                  <label className="block text-xs font-semibold text-[#3B4252] mb-1.5">目标名称 *</label>
                   <input
                     type="text"
                     value={formGoal.name}
                     onChange={e => setFormGoal({ ...formGoal, name: e.target.value })}
                     placeholder="如: 退休养老资金 / 购房储备金"
-                    className="w-full border border-neutral-900 p-2 text-sm bg-white"
+                    className="w-full neu-input px-3.5 py-2.5 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">目标金额 (元) *</label>
+                  <label className="block text-xs font-semibold text-[#3B4252] mb-1.5">目标金额 (元) *</label>
                   <input
                     type="number"
                     value={formGoal.targetAmount || ''}
                     onChange={e => setFormGoal({ ...formGoal, targetAmount: e.target.value === '' ? 0 : Number(e.target.value) })}
                     placeholder="如: 500000"
-                    className="w-full border border-neutral-900 p-2 text-sm bg-white"
+                    className="w-full neu-input px-3.5 py-2.5 text-sm font-mono tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">期望达成日期 *</label>
+                  <label className="block text-xs font-semibold text-[#3B4252] mb-1.5">期望达成日期 *</label>
                   <input
                     type="date"
                     value={formGoal.targetDate}
                     onChange={e => setFormGoal({ ...formGoal, targetDate: e.target.value })}
-                    className="w-full border border-neutral-900 p-2 text-sm bg-white"
+                    className="w-full neu-input px-3.5 py-2.5 text-sm font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">目标优先级 *</label>
+                  <label className="block text-xs font-semibold text-[#3B4252] mb-1.5">目标优先级 *</label>
                   <select
                     value={formGoal.priority}
                     onChange={e => setFormGoal({ ...formGoal, priority: e.target.value as any })}
-                    className="w-full border border-neutral-900 p-2 text-sm bg-white"
+                    className="w-full neu-input px-3.5 py-2.5 text-sm cursor-pointer"
                   >
                     <option>最高优先级</option>
                     <option>高优先级</option>
@@ -508,12 +508,12 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     <option>低</option>
                   </select>
                 </div>
-                <div className="col-span-2">
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">更偏好的投资方向 *</label>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-[#3B4252] mb-1.5">更偏好的投资方向 *</label>
                   <select
                     value={formGoal.preferredDirection}
                     onChange={e => setFormGoal({ ...formGoal, preferredDirection: e.target.value as any })}
-                    className="w-full border border-neutral-900 p-2 text-sm bg-white"
+                    className="w-full neu-input px-3.5 py-2.5 text-sm cursor-pointer"
                   >
                     <option>宽基指数</option>
                     <option>高股息/红利</option>
@@ -529,50 +529,48 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           {/* STEP 4: Holdings Entry */}
           {currentStep === 4 && (
             <div className="space-y-4">
-              <div className="text-xs text-neutral-500 font-mono uppercase">
-                STEP 4 / 5 · 录入当前资产组合
+              <div>
+                <div className="text-xs text-[#4F46E5] font-semibold">第 4 步 / 共 5 步 · 录入当前资产组合</div>
+                <p className="text-xs text-[#5A657A] mt-0.5">输入你当前持有的股票、基金或加密资产，系统将自动分析集中度。</p>
               </div>
-              <p className="text-xs text-neutral-500">输入你当前持有的股票或基金，系统将自动分析集中度与分散效果。</p>
 
               <div className="space-y-2 relative">
-                <div className="flex gap-2">
+                <div className="flex gap-2.5">
                   <div className="relative flex-1">
-                    <Search className="w-4 h-4 absolute left-3 top-2.5 text-neutral-400" />
+                    <Search className="w-4 h-4 absolute left-3.5 top-3 text-[#5A657A]" />
                     <input
                       type="text"
-                      placeholder="输入代码或名称 (例如 600519 / 000858 / 510300)"
+                      placeholder="输入代码或名称 (如 600519 / NVDA / BTC)"
                       value={searchQuery}
                       onChange={e => setSearchQuery(e.target.value)}
-                      className="w-full border border-neutral-900 pl-9 pr-3 py-1.5 text-sm bg-amber-50/20 font-medium"
+                      className="w-full neu-input pl-10 pr-3.5 py-2.5 text-sm font-medium"
                     />
                   </div>
                   <button
+                    type="button"
                     onClick={() => addHoldingRow()}
-                    className="bg-black text-white text-xs px-3 py-1.5 hover:bg-neutral-800 flex items-center gap-1 font-bold"
+                    className="neu-btn-primary text-xs px-4 py-2.5 flex items-center gap-1.5 font-semibold whitespace-nowrap shrink-0"
                   >
                     <Plus className="w-4 h-4" />
                     <span>添加持仓</span>
                   </button>
                 </div>
 
-                {/* Autocomplete suggestions for step 4 */}
                 {searchQuery.trim().length > 0 && (
-                  <div className="border border-neutral-900 bg-white shadow-xl max-h-48 overflow-y-auto p-1 space-y-0.5 z-20 absolute left-0 right-0 top-10">
-                    <div className="text-[10px] text-neutral-400 px-2 py-1 font-mono">点击直接选择并自动填充信息:</div>
+                  <div className="neu-dropdown max-h-48 overflow-y-auto p-2 space-y-1 z-20 absolute left-0 right-0 top-12">
+                    <div className="text-[11px] text-[#5A657A] px-2.5 py-1">点击选择并自动填充信息</div>
                     {searchStockSuggestions(searchQuery).map((s, idx) => (
                       <button
                         key={idx}
                         type="button"
-                        onClick={() => {
-                          addHoldingRow(s);
-                        }}
-                        className="w-full text-left px-2.5 py-1.5 hover:bg-amber-100 flex items-center justify-between transition border-b border-neutral-100 last:border-none text-xs"
+                        onClick={() => addHoldingRow(s)}
+                        className="w-full text-left px-3 py-2 rounded-xl hover:shadow-[-3px_-3px_6px_#FFFFFF,3px_3px_6px_#A3B1C6] flex items-center justify-between transition text-xs cursor-pointer"
                       >
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-neutral-900">{s.name}</span>
-                          <span className="text-[10px] bg-amber-200 text-amber-900 px-1 py-0.2 font-mono">{s.category}</span>
+                          <span className="font-semibold text-[#2E3440]">{s.name}</span>
+                          <span className="text-[11px] text-[#4F46E5]">{s.category}</span>
                         </div>
-                        <span className="font-mono text-neutral-500 text-xs">{s.code} · {s.industry}</span>
+                        <span className="font-mono text-[#5A657A]">{s.code} · {s.industry}</span>
                       </button>
                     ))}
                   </div>
@@ -581,29 +579,33 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
               <div className="space-y-3">
                 {formHoldings.length === 0 && (
-                  <div className="border border-dashed border-neutral-300 p-6 text-center text-xs text-neutral-500 bg-neutral-50/50 space-y-1">
-                    <PieChart className="w-8 h-8 mx-auto text-neutral-300 mb-1" />
-                    <p className="font-semibold text-neutral-700">暂无持仓数据（全新空白状态）</p>
-                    <p className="text-[11px] text-neutral-400">请在上方搜索框输入股票/基金/加密资产代码或名称（如 600519、NVDA、BTC），或直接点击【进入下一步】。</p>
+                  <div className="neu-inset p-7 text-center text-xs text-[#5A657A] space-y-1.5">
+                    <PieChart className="w-8 h-8 mx-auto text-[#5A657A]/60 mb-1" />
+                    <p className="font-semibold text-[#2E3440]">暂无持仓数据（全新空白状态）</p>
+                    <p className="text-[11px] text-[#5A657A]">可在上方搜索添加股票、基金或加密资产，或直接进入下一步。</p>
                   </div>
                 )}
                 {formHoldings.map((h, i) => (
-                  <div key={h.id} className="border border-neutral-800 p-3 bg-white space-y-2 shadow-xs">
-                    <div className="flex justify-between items-center border-b border-neutral-200 pb-2">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-xs bg-black text-white px-1.5 py-0.5 font-mono">#{i + 1}</span>
-                        <span className="font-bold text-sm text-neutral-900">{h.name}</span>
-                        <span className="font-mono text-xs text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5">{h.code}</span>
+                  <div key={h.id} className="neu-card-sm p-4 space-y-3">
+                    <div className="flex justify-between items-center">
+                      <div className="flex items-center gap-2 text-xs">
+                        <span className="font-mono font-bold text-[#4F46E5]">#{i + 1}</span>
+                        <span className="font-bold text-sm text-[#2E3440]">{h.name}</span>
+                        <span className="font-mono text-[#5A657A]">· {h.code}</span>
                       </div>
-                      <button onClick={() => removeHolding(h.id)} className="text-rose-600 hover:text-rose-800 p-1 flex items-center gap-1 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => removeHolding(h.id)}
+                        className="neu-btn px-2.5 py-1 text-rose-700 flex items-center gap-1 text-xs"
+                      >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>删除</span>
                       </button>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs pt-1">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
                       <div>
-                        <label className="text-neutral-500 block text-[10px]">股票代码 (AI自动识别标的名称)</label>
+                        <label className="text-[#5A657A] block text-[11px] mb-1">股票代码 (AI 识别)</label>
                         <input
                           type="text"
                           value={h.code}
@@ -623,7 +625,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                             }
                             setFormHoldings(updated);
 
-                            // Asynchronously query AI for exact stock name
                             if (newCode.trim().length >= 2) {
                               searchStockWithAI(newCode).then(aiStock => {
                                 if (aiStock) {
@@ -640,11 +641,11 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                               });
                             }
                           }}
-                          className="w-full border border-neutral-300 p-1 bg-amber-50/50 font-mono font-bold"
+                          className="w-full neu-input px-2.5 py-1.5 font-mono font-semibold"
                         />
                       </div>
                       <div>
-                        <label className="text-neutral-500 block text-[10px]">标的名称</label>
+                        <label className="text-[#5A657A] block text-[11px] mb-1">标的名称</label>
                         <input
                           type="text"
                           value={h.name}
@@ -664,11 +665,11 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                             }
                             setFormHoldings(updated);
                           }}
-                          className="w-full border border-neutral-300 p-1 bg-neutral-50 font-medium"
+                          className="w-full neu-input px-2.5 py-1.5 font-medium"
                         />
                       </div>
                       <div>
-                        <label className="text-neutral-500 block text-[10px]">持有数量</label>
+                        <label className="text-[#5A657A] block text-[11px] mb-1">持有数量</label>
                         <input
                           type="number"
                           value={h.quantity}
@@ -677,11 +678,11 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                             updated[i].quantity = Number(e.target.value);
                             setFormHoldings(updated);
                           }}
-                          className="w-full border border-neutral-300 p-1 bg-neutral-50"
+                          className="w-full neu-input px-2.5 py-1.5 font-mono tabular-nums"
                         />
                       </div>
                       <div>
-                        <label className="text-neutral-500 block text-[10px]">单价 (元)</label>
+                        <label className="text-[#5A657A] block text-[11px] mb-1">单价 (元)</label>
                         <input
                           type="number"
                           value={h.costPrice}
@@ -691,7 +692,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                             updated[i].currentUnitPrice = Number(e.target.value);
                             setFormHoldings(updated);
                           }}
-                          className="w-full border border-neutral-300 p-1 bg-neutral-50"
+                          className="w-full neu-input px-2.5 py-1.5 font-mono tabular-nums"
                         />
                       </div>
                     </div>
@@ -701,56 +702,57 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             </div>
           )}
 
-          {/* STEP 5: Diagnostic Evaluation & Investment Level Report */}
+          {/* STEP 5: Diagnostic Evaluation & Circular Ring Gauge */}
           {currentStep === 5 && (
             <div className="space-y-5">
-              <div className="text-xs text-neutral-500 font-mono uppercase flex items-center justify-between">
-                <span>STEP 5 / 5 · 系统判断与理财水平诊断报告</span>
-                <span className="text-amber-600 font-bold">WEALTHOS DIAGNOSTIC</span>
+              <div className="text-xs text-[#4F46E5] font-semibold">
+                第 5 步 / 共 5 步 · 理财水平诊断报告
               </div>
 
-              {/* Main Level Card */}
-              <div className="bg-gradient-to-br from-neutral-900 via-neutral-900 to-amber-950 text-white p-5 border-2 border-amber-600/40 shadow-lg space-y-4">
-                <div className="flex items-start justify-between border-b border-amber-500/20 pb-3">
-                  <div>
-                    <div className="flex items-center space-x-2">
-                      <span className="bg-amber-500/20 text-amber-300 text-[10px] font-mono font-bold px-2 py-0.5 border border-amber-500/30">
-                        {levelTag}
-                      </span>
-                      <span className="text-xs text-neutral-300">得分: {totalScore} / 70</span>
+              {/* Unified Light Neumorphic Diagnostic Summary Card with Circular Gauge */}
+              <div className="neu-card p-5 sm:p-6 space-y-5">
+                <div className="flex flex-col sm:flex-row items-center gap-6">
+                  <NeuRingGauge
+                    percent={healthScore}
+                    valueLabel={`${healthScore}`}
+                    subLabel={`测评 ${totalScore}/70`}
+                    size={140}
+                    accentColor="#4F46E5"
+                  />
+
+                  <div className="flex-1 space-y-2 text-center sm:text-left">
+                    <div className="text-xs text-[#5A657A]">
+                      <span>{levelTag}</span>
+                      <span className="mx-1.5">·</span>
+                      <span>风险偏好：{riskLevel}</span>
                     </div>
-                    <h2 className="text-2xl font-serif font-bold text-amber-400 mt-1 flex items-center gap-2">
-                      <Award className="w-6 h-6 text-amber-400" />
+                    <h2 className="text-xl font-bold text-[#2E3440] flex items-center justify-center sm:justify-start gap-2">
+                      <Award className="w-5 h-5 text-[#4F46E5]" />
                       <span>{levelTitle}</span>
                     </h2>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-[10px] text-neutral-400 uppercase">风险偏好画像</p>
-                    <p className="text-base font-bold text-white mt-0.5">{riskLevel}</p>
+                    <p className="text-xs text-[#5A657A] leading-relaxed">
+                      {levelDesc}
+                    </p>
                   </div>
                 </div>
 
-                <p className="text-xs text-neutral-200 leading-relaxed">
-                  {levelDesc}
-                </p>
-
-                {/* Health Metric Bars */}
-                <div className="grid grid-cols-3 gap-3 pt-2 text-xs border-t border-amber-500/20">
-                  <div className="bg-white/5 p-2.5 border border-white/10">
-                    <span className="text-[10px] text-neutral-400 block">应急防线储备</span>
-                    <span className={`font-mono font-bold ${formProfile.emergencyFundMonths >= 6 ? 'text-emerald-400' : 'text-amber-300'}`}>
-                      {formProfile.emergencyFundMonths} 个月覆盖
+                {/* Recessed Metric Wells */}
+                <div className="grid grid-cols-3 gap-3 text-xs">
+                  <div className="neu-inset-sm p-3">
+                    <span className="text-[11px] text-[#5A657A] block">应急防线储备</span>
+                    <span className={`font-mono font-bold tabular-nums mt-1 block ${formProfile.emergencyFundMonths >= 6 ? 'text-emerald-700' : 'text-amber-700'}`}>
+                      {formProfile.emergencyFundMonths} 个月
                     </span>
                   </div>
-                  <div className="bg-white/5 p-2.5 border border-white/10">
-                    <span className="text-[10px] text-neutral-400 block">月度储蓄结余率</span>
-                    <span className="font-mono font-bold text-amber-300">
+                  <div className="neu-inset-sm p-3">
+                    <span className="text-[11px] text-[#5A657A] block">月度储蓄结余率</span>
+                    <span className="font-mono font-bold tabular-nums text-[#4F46E5] mt-1 block">
                       {surplusRate.toFixed(1)}%
                     </span>
                   </div>
-                  <div className="bg-white/5 p-2.5 border border-white/10">
-                    <span className="text-[10px] text-neutral-400 block">持仓总市值</span>
-                    <span className="font-mono font-bold text-white">
+                  <div className="neu-inset-sm p-3">
+                    <span className="text-[11px] text-[#5A657A] block">持仓总市值</span>
+                    <span className="font-mono font-bold tabular-nums text-[#2E3440] mt-1 block">
                       ¥{totalHoldingsValue.toLocaleString()}
                     </span>
                   </div>
@@ -759,54 +761,43 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
               {/* System Tailored Advice List */}
               <div className="space-y-3">
-                <h3 className="text-xs font-bold text-neutral-900 uppercase tracking-wider flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-amber-600" />
+                <h3 className="text-xs font-bold text-[#2E3440] flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-[#4F46E5]" />
                   <span>系统调优判断与行动建议</span>
                 </h3>
 
-                <div className="space-y-2 text-xs">
+                <div className="space-y-2.5 text-xs">
                   {recommendations.map((rec, i) => (
-                    <div
-                      key={i}
-                      className={`p-3 border flex items-start space-x-3 ${
-                        rec.type === 'alert'
-                          ? 'bg-rose-50/80 border-rose-200 text-rose-950'
-                          : rec.type === 'success'
-                          ? 'bg-emerald-50/80 border-emerald-200 text-emerald-950'
-                          : 'bg-amber-50/80 border-amber-200 text-amber-950'
-                      }`}
-                    >
+                    <div key={i} className="neu-inset-sm p-3.5 flex items-start gap-3">
                       {rec.type === 'alert' ? (
-                        <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                        <AlertTriangle className="w-4 h-4 text-rose-700 shrink-0 mt-0.5" />
                       ) : rec.type === 'success' ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                       ) : (
-                        <TrendingUp className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                        <TrendingUp className="w-4 h-4 text-[#4F46E5] shrink-0 mt-0.5" />
                       )}
                       <div>
-                        <p className="font-bold">{rec.title}</p>
-                        <p className="mt-0.5 opacity-90 leading-relaxed">{rec.desc}</p>
+                        <p className="font-semibold text-[#2E3440]">{rec.title}</p>
+                        <p className="mt-1 text-[#5A657A] leading-relaxed">{rec.desc}</p>
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
-
-              <div className="bg-neutral-100 border border-neutral-300 p-3 text-[11px] text-neutral-600 leading-relaxed">
-                💡 诊断结果已录入系统档案，可以在<b>【AI 智能顾问】</b>页面随时结合最新的市场变动，生成实时的调仓防线指引。
-              </div>
-
             </div>
           )}
 
         </div>
 
+        <div className="neu-divider mx-6" />
+
         {/* Footer controls */}
-        <div className="p-4 bg-neutral-100 border-t border-neutral-800 flex items-center justify-between">
+        <div className="p-5 px-6 flex items-center justify-between gap-3">
           <button
+            type="button"
             onClick={handlePrevQuestion}
             disabled={currentStep === 1 && currentQuestionIndex === 0}
-            className="px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-200 border border-neutral-300 disabled:opacity-40 flex items-center gap-1"
+            className="neu-btn px-4 py-2.5 text-xs font-semibold disabled:opacity-40 flex items-center gap-1"
           >
             <ChevronLeft className="w-4 h-4" />
             <span>上一步</span>
@@ -814,22 +805,24 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
           {currentStep < 5 ? (
             <button
+              type="button"
               onClick={() => {
                 if (currentStep === 1) handleNextQuestion();
                 else setCurrentStep(prev => prev + 1);
               }}
-              className="bg-black text-white px-5 py-2 text-xs font-semibold hover:bg-neutral-800 flex items-center gap-1"
+              className="neu-btn-primary px-5 py-2.5 text-xs font-semibold flex items-center gap-1"
             >
-              <span>下一题 / 进入下一步</span>
+              <span>下一题 / 下一步</span>
               <ChevronRight className="w-4 h-4" />
             </button>
           ) : (
             <button
+              type="button"
               onClick={handleFinish}
-              className="bg-gradient-to-r from-amber-600 to-amber-700 text-white px-6 py-2 text-xs font-bold hover:from-amber-700 hover:to-amber-800 flex items-center gap-1.5 shadow-md"
+              className="neu-btn-primary px-6 py-2.5 text-xs font-semibold flex items-center gap-1.5"
             >
               <Check className="w-4 h-4" />
-              <span>确认建档与诊断建议 · 进入工作台</span>
+              <span>确认建档 · 进入工作台</span>
             </button>
           )}
         </div>

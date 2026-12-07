@@ -1,4 +1,4 @@
-import { Holding, InvestmentGoal, FinancialProfile } from '../types';
+import { Holding, InvestmentGoal } from '../types';
 
 export function calculatePortfolioTotal(holdings: Holding[]): number {
   return holdings.reduce((sum, h) => sum + h.quantity * h.currentUnitPrice, 0);
@@ -30,11 +30,27 @@ export function calculateStockRatio(holdings: Holding[]): number {
 }
 
 export function calculateMaxDrawdownEstimate(holdings: Holding[]): number {
-  // Simple heuristic max drawdown based on asset mix
-  const stockRatio = calculateStockRatio(holdings) / 100;
-  // Stock max drawdown baseline approx -30% to -45%, funds -15%, bonds -5%, cash 0%
-  const estimate = stockRatio * -28 + (1 - stockRatio) * -8;
-  return Math.round(estimate);
+  const total = calculatePortfolioTotal(holdings);
+  if (total === 0) return 0;
+
+  // Weighted historical stress-test drawdown by asset category
+  const categoryDrawdownMap: Record<Holding['category'], number> = {
+    股票: -28,
+    加密资产: -42,
+    基金: -16,
+    债券: -5,
+    '现金/货币基金': -0.5,
+    其他: -15
+  };
+
+  let weightedDrawdown = 0;
+  for (const h of holdings) {
+    const weight = (h.quantity * h.currentUnitPrice) / total;
+    const dd = categoryDrawdownMap[h.category] ?? -15;
+    weightedDrawdown += weight * dd;
+  }
+
+  return Math.round(weightedDrawdown);
 }
 
 export function calculateGoalProgress(holdings: Holding[], goal: InvestmentGoal): number {
