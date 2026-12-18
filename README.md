@@ -1,6 +1,7 @@
 # WealthOS 目标理财管家 (WealthHub)
 
 **跨平台资产自动汇总、智能财务防线评估与多 Agent 目标理财系统**
+<img width="2073" height="1626" alt="image" src="https://github.com/user-attachments/assets/05798a6f-7177-4408-ba99-e47c458b4817" />
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-wealthapp.ai.studio-4F46E5?style=flat-square)](https://wealthapp.ai.studio/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react)](https://react.dev/)
