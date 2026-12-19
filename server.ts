@@ -9,7 +9,8 @@ import {
   formatShanghaiQuoteTime,
   getHithinkStatus,
   normalizeCnThscode,
-  resolveStockFromHithink
+  resolveStockFromHithink,
+  testHithinkConnection
 } from './server/hithinkClient';
 import { buildFallbackNewsList } from './server/fallbackNews';
 
@@ -214,9 +215,16 @@ async function startServer() {
     return new GoogleGenAI({ apiKey });
   };
 
+  const readClientHithinkKey = (req: express.Request): string | undefined => {
+    const raw = req.header('x-hithink-api-key');
+    if (!raw || typeof raw !== 'string') return undefined;
+    const trimmed = raw.trim().slice(0, 256);
+    return trimmed.length > 0 ? trimmed : undefined;
+  };
+
   // 1. Health API
-  app.get('/api/health', (_req, res) => {
-    const hithink = getHithinkStatus();
+  app.get('/api/health', (req, res) => {
+    const hithink = getHithinkStatus(readClientHithinkKey(req));
     res.json({
       status: 'READY',
       timestamp: new Date().toISOString(),
@@ -226,9 +234,18 @@ async function startServer() {
         pandadataSkill: hithink.mode === 'LIVE' ? 'HITHINK_LIVE' : 'FALLBACK_DEMO',
         geminiApi: process.env.GEMINI_API_KEY ? 'CONFIGURED' : 'DEMO_MODE',
         hithinkApi: hithink.mode,
+        hithinkKeySource: hithink.source,
         hithinkBaseUrl: hithink.baseUrl
       }
     });
+  });
+
+  // 1b. Hithink Connection Test API
+  app.post('/api/hithink/test', async (req, res) => {
+    const bodyKey = typeof req.body?.apiKey === 'string' ? req.body.apiKey.trim().slice(0, 256) : undefined;
+    const key = bodyKey || readClientHithinkKey(req);
+    const result = await testHithinkConnection(key);
+    return res.json(result);
   });
 
   // 2. Advisor Chat API
@@ -528,7 +545,7 @@ ${boundedCsv}
     const cleanCode = code.trim().toUpperCase().slice(0, 24);
 
     try {
-      const hithinkMatch = await resolveStockFromHithink(cleanCode);
+      const hithinkMatch = await resolveStockFromHithink(cleanCode, readClientHithinkKey(req));
       if (hithinkMatch) {
         return res.json({ success: true, stock: hithinkMatch });
       }
@@ -601,7 +618,10 @@ ${boundedCsv}
       }
 
       const liveTime = formatLiveTimestamp();
-      const { quotes, status: hithinkStatus } = await fetchHithinkQuotesForHoldings(holdings);
+      const { quotes, status: hithinkStatus } = await fetchHithinkQuotesForHoldings(
+        holdings,
+        readClientHithinkKey(req)
+      );
       let hithinkCount = 0;
       let fallbackCount = 0;
 
@@ -707,15 +727,16 @@ ${boundedCsv}
   });
 
   // 7. Market News Stream API (Hithink 7x24 Flash News first, built-in demo fallback)
-  app.get('/api/news/stream', async (_req, res) => {
+  app.get('/api/news/stream', async (req, res) => {
     try {
-      const hithinkNews = await fetchHithinkFlashNews(12);
+      const clientKey = readClientHithinkKey(req);
+      const hithinkNews = await fetchHithinkFlashNews(12, clientKey);
       if (hithinkNews && hithinkNews.length > 0) {
         return res.json({
           success: true,
           provider: '同花顺 Financial-API (https://fuyao.aicubes.cn)',
           dataSource: 'hithink',
-          hithinkStatus: getHithinkStatus().mode,
+          hithinkStatus: getHithinkStatus(clientKey).mode,
           updatedAt: new Date().toISOString(),
           news: hithinkNews
         });
@@ -727,7 +748,7 @@ ${boundedCsv}
         success: true,
         provider: 'Demo Fallback Feed (配置 HITHINK_FINANCE_API_KEY 可自动切换同花顺实时快讯)',
         dataSource: 'fallback',
-        hithinkStatus: getHithinkStatus().mode,
+        hithinkStatus: getHithinkStatus(clientKey).mode,
         updatedAt: new Date().toISOString(),
         news: fallbackNews
       });

@@ -10,8 +10,22 @@ export type HithinkMode = 'LIVE' | 'FALLBACK_NO_KEY' | 'RATE_LIMITED' | 'DAILY_L
 export interface HithinkServiceStatus {
   configured: boolean;
   mode: HithinkMode;
+  source: 'client-key' | 'server-env' | 'none';
   baseUrl: string;
   dailyLimitResetAt: string | null;
+}
+
+export interface HithinkConnectionTestResult {
+  ok: boolean;
+  mode: HithinkMode;
+  source: 'client-key' | 'server-env' | 'none';
+  code?: number;
+  message: string;
+  sample?: {
+    thscode: string;
+    name: string;
+    assetType: string;
+  };
 }
 
 export interface HithinkTickerItem {
@@ -85,8 +99,19 @@ const memoryCache = new Map<string, CacheEntry<unknown>>();
 let rateLimitUntilMs = 0;
 let dailyLimitUntilMs = 0;
 
-function getApiKey(): string {
-  return (process.env.HITHINK_FINANCE_API_KEY || '').trim();
+function getApiKey(overrideApiKey?: string): {
+  key: string;
+  source: 'client-key' | 'server-env' | 'none';
+} {
+  const clientKey = (overrideApiKey || '').trim();
+  if (clientKey.length > 0) {
+    return { key: clientKey, source: 'client-key' };
+  }
+  const envKey = (process.env.HITHINK_FINANCE_API_KEY || '').trim();
+  if (envKey.length > 0) {
+    return { key: envKey, source: 'server-env' };
+  }
+  return { key: '', source: 'none' };
 }
 
 function getBaseUrl(): string {
@@ -107,24 +132,29 @@ function getNextShanghaiMidnightMs(nowMs = Date.now()): number {
   return nextDayUtcMs - shanghaiOffsetMs;
 }
 
-export function getHithinkStatus(): HithinkServiceStatus {
-  const configured = getApiKey().length > 0;
+export function getHithinkStatus(overrideApiKey?: string): HithinkServiceStatus {
+  const { key, source } = getApiKey(overrideApiKey);
+  const configured = key.length > 0;
   const now = Date.now();
   let mode: HithinkMode = 'LIVE';
 
   if (!configured) {
     mode = 'FALLBACK_NO_KEY';
-  } else if (dailyLimitUntilMs > now) {
+  } else if (dailyLimitUntilMs > now && source === 'server-env') {
     mode = 'DAILY_LIMITED';
-  } else if (rateLimitUntilMs > now) {
+  } else if (rateLimitUntilMs > now && source === 'server-env') {
     mode = 'RATE_LIMITED';
   }
 
   return {
     configured,
     mode,
+    source,
     baseUrl: getBaseUrl(),
-    dailyLimitResetAt: dailyLimitUntilMs > now ? new Date(dailyLimitUntilMs).toISOString() : null
+    dailyLimitResetAt:
+      dailyLimitUntilMs > now && source === 'server-env'
+        ? new Date(dailyLimitUntilMs).toISOString()
+        : null
   };
 }
 
@@ -198,13 +228,14 @@ function chunkArray<T>(items: T[], size: number): T[][] {
 async function hithinkGet<T>(
   endpointPath: string,
   params: Record<string, string | number | undefined>,
-  cacheTtlMs: number
+  cacheTtlMs: number,
+  overrideApiKey?: string
 ): Promise<T | null> {
-  const apiKey = getApiKey();
+  const { key: apiKey, source } = getApiKey(overrideApiKey);
   if (!apiKey) return null;
 
   const now = Date.now();
-  if (dailyLimitUntilMs > now || rateLimitUntilMs > now) {
+  if (source === 'server-env' && (dailyLimitUntilMs > now || rateLimitUntilMs > now)) {
     return null;
   }
 
@@ -236,12 +267,14 @@ async function hithinkGet<T>(
 
     if (response.status === 429 || payload?.code === 4001) {
       const msg = String(payload?.message || '').toLowerCase();
-      if (msg.includes('daily_limited')) {
-        dailyLimitUntilMs = getNextShanghaiMidnightMs(Date.now());
-        console.warn('[Hithink] Daily quota reached; circuit-breaker active until Shanghai midnight.');
-      } else {
-        rateLimitUntilMs = Date.now() + 5000;
-        console.warn('[Hithink] Rate limited (HTTP 429); backing off 5s and falling back.');
+      if (source === 'server-env') {
+        if (msg.includes('daily_limited')) {
+          dailyLimitUntilMs = getNextShanghaiMidnightMs(Date.now());
+          console.warn('[Hithink] Daily quota reached; circuit-breaker active until Shanghai midnight.');
+        } else {
+          rateLimitUntilMs = Date.now() + 5000;
+          console.warn('[Hithink] Rate limited (HTTP 429); backing off 5s and falling back.');
+        }
       }
       return null;
     }
@@ -265,6 +298,101 @@ async function hithinkGet<T>(
     const reason = err instanceof Error ? err.message : String(err);
     console.warn(`[Hithink] Request failed on ${endpointPath}: ${reason}`);
     return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function testHithinkConnection(
+  overrideApiKey?: string
+): Promise<HithinkConnectionTestResult> {
+  const { key: apiKey, source } = getApiKey(overrideApiKey);
+  if (!apiKey) {
+    return {
+      ok: false,
+      mode: 'FALLBACK_NO_KEY',
+      source: 'none',
+      message: '未检测到同花顺 API Key，当前处于自动降级演示模式。'
+    };
+  }
+
+  const url = `${getBaseUrl()}/api/meta/tickers/search?q=600519.SH&limit=1`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        'X-api-key': apiKey,
+        Accept: 'application/json'
+      },
+      signal: controller.signal
+    });
+
+    const payload = (await response.json().catch(() => null)) as HithinkApiEnvelope<{
+      item?: HithinkTickerItem[];
+    }> | null;
+
+    if (response.status === 429 || payload?.code === 4001) {
+      const msg = String(payload?.message || '').toLowerCase();
+      const isDaily = msg.includes('daily_limited');
+      return {
+        ok: false,
+        mode: isDaily ? 'DAILY_LIMITED' : 'RATE_LIMITED',
+        source,
+        code: 4001,
+        message: isDaily
+          ? '同花顺今日免费调用额度已达上限（daily_limited），系统将自动保持降级演示模式。'
+          : '请求触发秒级限流（rate_limited），请稍后再试。'
+      };
+    }
+
+    if (payload?.code === 2001 || payload?.code === 2003) {
+      return {
+        ok: false,
+        mode: 'FALLBACK_NO_KEY',
+        source,
+        code: payload.code,
+        message: '同花顺 API Key 无效或未获授权，请检查 Key 是否复制完整。'
+      };
+    }
+
+    if (!response.ok || !payload || payload.code !== 0) {
+      return {
+        ok: false,
+        mode: 'FALLBACK_NO_KEY',
+        source,
+        code: payload?.code,
+        message: `同花顺接口返回异常（HTTP ${response.status}${payload?.code ? `, code=${payload.code}` : ''}）。`
+      };
+    }
+
+    const first = payload.data?.item?.[0];
+    return {
+      ok: true,
+      mode: 'LIVE',
+      source,
+      code: 0,
+      message: first
+        ? `连接成功！已通过同花顺实时校验标的：${first.name} (${first.thscode})`
+        : '连接成功！同花顺金融数据接口鉴权通过。',
+      sample: first
+        ? {
+            thscode: first.thscode,
+            name: first.name,
+            assetType: first.asset_type
+          }
+        : undefined
+    };
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    return {
+      ok: false,
+      mode: 'FALLBACK_NO_KEY',
+      source,
+      message: `无法连接同花顺服务（${reason}），已保持演示模式运行。`
+    };
   } finally {
     clearTimeout(timer);
   }
@@ -304,7 +432,8 @@ export function classifyCnThscode(
 
 export async function searchHithinkTickers(
   query: string,
-  limit = 5
+  limit = 5,
+  overrideApiKey?: string
 ): Promise<HithinkTickerItem[]> {
   const q = query.trim();
   if (!q) return [];
@@ -312,14 +441,16 @@ export async function searchHithinkTickers(
   const data = await hithinkGet<{ timestamp?: number; item?: HithinkTickerItem[] }>(
     '/api/meta/tickers/search',
     { q, limit: Math.min(50, Math.max(1, limit)) },
-    TTL_SEARCH_MS
+    TTL_SEARCH_MS,
+    overrideApiKey
   );
 
   return Array.isArray(data?.item) ? data.item : [];
 }
 
 export async function fetchAShareSnapshots(
-  thscodes: string[]
+  thscodes: string[],
+  overrideApiKey?: string
 ): Promise<Map<string, HithinkPriceQuote>> {
   const result = new Map<string, HithinkPriceQuote>();
   const unique = Array.from(new Set(thscodes));
@@ -338,7 +469,7 @@ export async function fetchAShareSnapshots(
         volume?: number | null;
         turnover?: number | null;
       }>;
-    }>('/api/a-share/prices/snapshot', { thscodes: batch.join(',') }, TTL_QUOTES_MS);
+    }>('/api/a-share/prices/snapshot', { thscodes: batch.join(',') }, TTL_QUOTES_MS, overrideApiKey);
 
     const ts = typeof data?.timestamp === 'number' ? data.timestamp : null;
     for (const row of data?.item || []) {
@@ -364,7 +495,8 @@ export async function fetchAShareSnapshots(
 }
 
 export async function fetchFundMarketSnapshots(
-  thscodes: string[]
+  thscodes: string[],
+  overrideApiKey?: string
 ): Promise<Map<string, HithinkPriceQuote>> {
   const result = new Map<string, HithinkPriceQuote>();
   const unique = Array.from(new Set(thscodes));
@@ -384,7 +516,7 @@ export async function fetchFundMarketSnapshots(
         volume?: number | null;
         turnover?: number | null;
       }>;
-    }>('/api/fund/market/snapshot', { thscode: batch.join(',') }, TTL_QUOTES_MS);
+    }>('/api/fund/market/snapshot', { thscode: batch.join(',') }, TTL_QUOTES_MS, overrideApiKey);
 
     const ts = typeof data?.timestamp === 'number' ? data.timestamp : null;
     for (const row of data?.item || []) {
@@ -410,7 +542,8 @@ export async function fetchFundMarketSnapshots(
 }
 
 export async function fetchFundNavSnapshots(
-  thscodes: string[]
+  thscodes: string[],
+  overrideApiKey?: string
 ): Promise<Map<string, HithinkPriceQuote>> {
   const result = new Map<string, HithinkPriceQuote>();
   const unique = Array.from(new Set(thscodes));
@@ -424,7 +557,7 @@ export async function fetchFundNavSnapshots(
         unit_nav?: number | null;
         adj_nav?: number | null;
       }>;
-    }>('/api/fund/performance/nav-snapshot', { thscodes: batch.join(',') }, TTL_QUOTES_MS);
+    }>('/api/fund/performance/nav-snapshot', { thscodes: batch.join(',') }, TTL_QUOTES_MS, overrideApiKey);
 
     for (const row of data?.item || []) {
       const code = row.thscode?.toUpperCase();
@@ -443,10 +576,11 @@ export async function fetchFundNavSnapshots(
 }
 
 export async function fetchHithinkQuotesForHoldings(
-  holdings: HithinkHoldingInput[]
+  holdings: HithinkHoldingInput[],
+  overrideApiKey?: string
 ): Promise<{ quotes: Map<string, HithinkPriceQuote>; status: HithinkServiceStatus }> {
   const quotes = new Map<string, HithinkPriceQuote>();
-  const status = getHithinkStatus();
+  const status = getHithinkStatus(overrideApiKey);
   if (!status.configured || status.mode !== 'LIVE') {
     return { quotes, status };
   }
@@ -465,9 +599,9 @@ export async function fetchHithinkQuotesForHoldings(
   }
 
   const [aShareRes, fundMarketRes, fundOtcRes] = await Promise.allSettled([
-    fetchAShareSnapshots(aShareCodes),
-    fetchFundMarketSnapshots(fundMarketCodes),
-    fetchFundNavSnapshots(fundOtcCodes)
+    fetchAShareSnapshots(aShareCodes, overrideApiKey),
+    fetchFundMarketSnapshots(fundMarketCodes, overrideApiKey),
+    fetchFundNavSnapshots(fundOtcCodes, overrideApiKey)
   ]);
 
   if (aShareRes.status === 'fulfilled') {
@@ -480,11 +614,14 @@ export async function fetchHithinkQuotesForHoldings(
     fundOtcRes.value.forEach((q, k) => quotes.set(k, q));
   }
 
-  return { quotes, status: getHithinkStatus() };
+  return { quotes, status: getHithinkStatus(overrideApiKey) };
 }
 
-export async function fetchHithinkFlashNews(limit = 12): Promise<HithinkNewsItem[] | null> {
-  const status = getHithinkStatus();
+export async function fetchHithinkFlashNews(
+  limit = 12,
+  overrideApiKey?: string
+): Promise<HithinkNewsItem[] | null> {
+  const status = getHithinkStatus(overrideApiKey);
   if (!status.configured || status.mode !== 'LIVE') {
     return null;
   }
@@ -500,7 +637,7 @@ export async function fetchHithinkFlashNews(limit = 12): Promise<HithinkNewsItem
           tags?: Array<{ id?: number; name?: string }>;
           create_time_ms?: number | null;
         }>;
-      }>('/api/news/flash/list', { tag_id: ch.tagId, seq: '0' }, TTL_NEWS_MS);
+      }>('/api/news/flash/list', { tag_id: ch.tagId, seq: '0' }, TTL_NEWS_MS, overrideApiKey);
 
       return { channelLabel: ch.label, items: data?.items || [] };
     })
@@ -600,14 +737,15 @@ function mapAssetTypeToIndustry(assetType: string, exchange: string | null): str
 }
 
 export async function resolveStockFromHithink(
-  query: string
+  query: string,
+  overrideApiKey?: string
 ): Promise<HithinkResolvedStock | null> {
-  const status = getHithinkStatus();
+  const status = getHithinkStatus(overrideApiKey);
   if (!status.configured || status.mode !== 'LIVE') {
     return null;
   }
 
-  const candidates = await searchHithinkTickers(query, 5);
+  const candidates = await searchHithinkTickers(query, 5, overrideApiKey);
   if (candidates.length === 0) return null;
 
   const upperQuery = query.trim().toUpperCase();
@@ -620,9 +758,10 @@ export async function resolveStockFromHithink(
     ) || candidates[0];
 
   const category = mapAssetTypeToCategory(preferred.asset_type, preferred.thscode);
-  const { quotes } = await fetchHithinkQuotesForHoldings([
-    { code: preferred.thscode, category, name: preferred.name }
-  ]);
+  const { quotes } = await fetchHithinkQuotesForHoldings(
+    [{ code: preferred.thscode, category, name: preferred.name }],
+    overrideApiKey
+  );
   const liveQuote = quotes.get(preferred.thscode.toUpperCase());
 
   return {

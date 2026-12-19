@@ -1,8 +1,9 @@
 import React, { useState, useRef } from 'react';
-import { RefreshCw, FileText, Plus, Upload, Trash2, Edit2, Sparkles, Check, CheckCircle2, Loader2, X, PieChart } from 'lucide-react';
+import { RefreshCw, FileText, Plus, Upload, Trash2, Edit2, Sparkles, Check, CheckCircle2, Loader2, X, PieChart, Database } from 'lucide-react';
 import { Holding, DeepReport, FinancialProfile, InvestmentGoal } from '../types';
 import { calculatePortfolioTotal, calculateStockRatio, calculateMaxDrawdownEstimate, formatCurrency } from '../utils/financialCalculators';
 import { lookupStockByCode, searchStockSuggestions, searchStockWithAI, StockInfo } from '../utils/stockDatabase';
+import { buildHithinkHeaders, hasSavedHithinkApiKey } from '../utils/hithinkConfig';
 import { NeuRingGauge } from './NeuWidgets';
 
 interface AssetsViewProps {
@@ -12,6 +13,7 @@ interface AssetsViewProps {
   goal: InvestmentGoal;
   reports: DeepReport[];
   setReports: React.Dispatch<React.SetStateAction<DeepReport[]>>;
+  onNavigateTab?: (tab: string) => void;
 }
 
 export const AssetsView: React.FC<AssetsViewProps> = ({
@@ -20,7 +22,8 @@ export const AssetsView: React.FC<AssetsViewProps> = ({
   profile,
   goal,
   reports,
-  setReports
+  setReports,
+  onNavigateTab
 }) => {
   const [selectedReport, setSelectedReport] = useState<DeepReport | null>(null);
   const [isGeneratingReport, setIsGeneratingReport] = useState(false);
@@ -42,7 +45,7 @@ export const AssetsView: React.FC<AssetsViewProps> = ({
     try {
       const res = await fetch('/api/stock/refresh-quotes', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: buildHithinkHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ holdings })
       });
       const data = await res.json();
@@ -349,6 +352,17 @@ export const AssetsView: React.FC<AssetsViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            {onNavigateTab && (
+              <button
+                type="button"
+                onClick={() => onNavigateTab('more-settings')}
+                className="neu-btn px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                title="配置同花顺 Financial-API Key 或查看自动降级状态"
+              >
+                <Database className="w-3.5 h-3.5 text-[#4F46E5]" />
+                <span>{hasSavedHithinkApiKey() ? '同花顺实时 · 已配置' : '接入同花顺数据源'}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={handleRefreshQuotes}

@@ -1,21 +1,22 @@
 import { MarketNews } from '../types';
 import { INITIAL_NEWS } from '../data/mockInitialData';
+import { buildHithinkHeaders } from './hithinkConfig';
 
-export const AXDATA_PROJECT_URL = 'https://github.com/electkismet/AxData';
+export const AXDATA_PROJECT_URL = 'https://github.com/Hithink-Tech-Org/Financial-API';
 
 /**
- * Fallback AxData real-time financial market news feed (10 live headlines)
+ * Fallback real-time financial market news feed (10 headlines)
  */
 export const FALLBACK_AXDATA_NEWS: MarketNews[] = INITIAL_NEWS;
 
 /**
- * Fetch news from AxData news stream API with robust fallback
+ * Fetch news from /api/news/stream (Hithink Financial-API first, graceful fallback)
  */
 export async function fetchAxDataNews(): Promise<MarketNews[]> {
   try {
     const res = await fetch('/api/news/stream', {
       method: 'GET',
-      headers: { Accept: 'application/json' }
+      headers: buildHithinkHeaders({ Accept: 'application/json' })
     });
 
     if (res.ok) {

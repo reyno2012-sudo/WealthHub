@@ -197,6 +197,7 @@ export function App() {
             goal={goal}
             reports={reports}
             setReports={setReports}
+            onNavigateTab={setActiveTab}
           />
         )}
 
@@ -273,6 +274,7 @@ export function App() {
             setGoal={setGoal}
             onOpenAuth={() => setIsAuthOpen(true)}
             onOpenOnboarding={() => setIsOnboardingOpen(true)}
+            onNavigateTab={setActiveTab}
           />
         )}
 

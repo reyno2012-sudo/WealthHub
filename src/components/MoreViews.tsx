@@ -14,6 +14,8 @@ import {
   Check
 } from 'lucide-react';
 import { AlertSignal, FinancialProfile, InvestmentGoal } from '../types';
+import { buildHithinkHeaders } from '../utils/hithinkConfig';
+import { HithinkConfigPanel } from './HithinkConfigPanel';
 
 interface MoreViewsProps {
   subTab: 'more-signals' | 'more-notary' | 'more-health' | 'more-settings';
@@ -27,6 +29,7 @@ interface MoreViewsProps {
   setGoal?: React.Dispatch<React.SetStateAction<InvestmentGoal>>;
   onOpenAuth?: () => void;
   onOpenOnboarding?: () => void;
+  onNavigateTab?: (tab: string) => void;
 }
 
 export const MoreViews: React.FC<MoreViewsProps> = ({
@@ -39,7 +42,8 @@ export const MoreViews: React.FC<MoreViewsProps> = ({
   setUserName,
   goal,
   setGoal,
-  onOpenAuth
+  onOpenAuth,
+  onNavigateTab
 }) => {
   const [healthData, setHealthData] = useState<{
     status?: string;
@@ -88,7 +92,7 @@ export const MoreViews: React.FC<MoreViewsProps> = ({
 
   useEffect(() => {
     if (subTab === 'more-health') {
-      fetch('/api/health')
+      fetch('/api/health', { headers: buildHithinkHeaders() })
         .then(res => res.json())
         .then(data => setHealthData(data))
         .catch(err => console.error(err));
@@ -362,6 +366,15 @@ export const MoreViews: React.FC<MoreViewsProps> = ({
                     : 'FALLBACK_DEMO'}
                 </span>
               </div>
+              {onNavigateTab && (
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab('more-settings')}
+                  className="neu-btn w-full py-2 text-xs font-semibold text-[#4F46E5] cursor-pointer"
+                >
+                  配置 / 测试同花顺 API Key →
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -398,6 +411,9 @@ export const MoreViews: React.FC<MoreViewsProps> = ({
               </select>
             </div>
           </div>
+
+          {/* Section 1b: Hithink Financial-API Data Source Configuration */}
+          <HithinkConfigPanel onNotify={showToast} />
 
           {/* Section 2: User Account Card */}
           <div className="neu-card p-5 flex items-center justify-between">

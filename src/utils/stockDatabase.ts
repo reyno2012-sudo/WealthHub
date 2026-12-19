@@ -1,3 +1,5 @@
+import { buildHithinkHeaders } from './hithinkConfig';
+
 export interface StockInfo {
   code: string; // Clean code e.g. 600519 or 600519.SH
   name: string; // Stock name e.g. 贵州茅台
@@ -220,7 +222,7 @@ export async function searchStockWithAI(inputCode: string): Promise<StockInfo | 
   try {
     const response = await fetch('/api/stock/search-ai', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: buildHithinkHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ code: inputCode.trim() })
     });
 
