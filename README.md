@@ -38,13 +38,16 @@
 | **前端框架** | React 19, TypeScript 5.8, Vite 6 |
 | **样式与动效** | Tailwind CSS v4 (浅色新拟态主题), Motion, Lucide React |
 | **数据可视化** | Recharts |
-| **服务端与 AI** | Express 4, `@google/genai` (`gemini-2.5-flash`), tsx, esbuild |
+| **服务端与 AI** | Express 4, `@google/genai` (`gemini-2.5-flash`), 同花顺 [Financial-API](https://github.com/Hithink-Tech-Org/Financial-API) (REST + 自动降级), tsx, esbuild |
 | **部署托管** | Google AI Studio / Cloud Run |
 
 ## 目录结构
 
 ```text
 ├── server.ts                  # Express 服务端、Gemini AI 接口与 Vite 中间件
+├── server/
+│   ├── hithinkClient.ts       # 同花顺 Financial-API 封装（TTL缓存、429熔断、A股/ETF/基金/快讯路由）
+│   └── fallbackNews.ts        # 无 Key 或限流时的内置演示快讯兜底数据
 ├── metadata.json              # Google AI Studio 应用元信息
 ├── index.html                 # 前端入口页面
 ├── public/assets/aistudio/    # 静态资源
@@ -61,15 +64,15 @@
 
 所有敏感密钥仅在服务端环境变量中读取，不暴露到浏览器端：
 
-- `GET  /api/health` — 服务与 Gemini API 健康检查
+- `GET  /api/health` — 服务、Gemini API 与同花顺数据源健康检查
 - `POST /api/advisor/chat` — 智能理财顾问对话
 - `POST /api/agent/generate-recommendation` — 组合诊断与调仓建议生成
 - `POST /api/agent/parse-csv` — CSV 持仓文本智能解析与容错回退
 - `POST /api/agent/generate-report` — Vibe 深度研报生成
-- `POST /api/stock/search-ai` — 股票/ETF/加密标的 AI 检索
-- `POST /api/stock/refresh-quotes` — 持仓行情刷新
+- `POST /api/stock/search-ai` — 股票/ETF/基金标的检索（优先同花顺公开检索，未命中或无 Key 时回退 Gemini / 本地规则）
+- `POST /api/stock/refresh-quotes` — 持仓行情批量刷新（A股/ETF/公募基金优先同花顺快照，港美股/加密及无 Key 时自动降级）
 - `POST /api/stock/update-catalog` — 标的目录更新
-- `GET  /api/news/stream` — 市场实时资讯流
+- `GET  /api/news/stream` — 市场 7×24 实时快讯流（优先同花顺 A股/港股/美股快讯，无 Key 时自动降级）
 
 ## 本地运行
 
@@ -81,7 +84,7 @@ npm install
 
 ### 2. 配置环境变量
 
-复制 `.env.example` 为 `.env`，并填入你的 Gemini API Key（未配置时后端可自动降级为演示模式运行）：
+复制 `.env.example` 为 `.env`，按需填入环境变量（两项 Key 未配置时后端均自动降级为演示模式运行）：
 
 ```bash
 cp .env.example .env
@@ -89,6 +92,8 @@ cp .env.example .env
 
 ```env
 GEMINI_API_KEY="YOUR_GEMINI_API_KEY"
+# 可选：同花顺金融数据 API Key（https://fuyao.aicubes.cn/admin/ 扫码获取），留空自动降级为演示行情与快讯
+HITHINK_FINANCE_API_KEY=""
 PORT=3000
 ```
 

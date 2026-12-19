@@ -10,6 +10,8 @@ export interface Holding {
   currentUnitPrice: number;
   costPrice: number;
   lastUpdated: string; // ISO or formatted date
+  changePct?: number;
+  dataSource?: 'hithink' | 'gemini' | 'fallback';
 }
 
 export interface InvestmentGoal {
@@ -64,6 +66,7 @@ export interface MarketNews {
   summary: string;
   tags: string[];
   url?: string;
+  dataSource?: 'hithink' | 'fallback';
 }
 
 export interface ScenarioPlan {

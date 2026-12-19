@@ -1,7 +1,17 @@
+import 'dotenv/config';
 import express from 'express';
 import path from 'path';
 import { GoogleGenAI } from '@google/genai';
 import { createServer as createViteServer } from 'vite';
+import {
+  fetchHithinkFlashNews,
+  fetchHithinkQuotesForHoldings,
+  formatShanghaiQuoteTime,
+  getHithinkStatus,
+  normalizeCnThscode,
+  resolveStockFromHithink
+} from './server/hithinkClient';
+import { buildFallbackNewsList } from './server/fallbackNews';
 
 interface ServerHolding {
   id?: string;
@@ -23,15 +33,6 @@ function formatLiveTimestamp(date = new Date()): string {
   const hh = String(date.getHours()).padStart(2, '0');
   const mm = String(date.getMinutes()).padStart(2, '0');
   return `${m}/${d} ${hh}:${mm}`;
-}
-
-function formatChineseNewsTimestamp(offsetMinutes = 0): string {
-  const date = new Date(Date.now() - offsetMinutes * 60 * 1000);
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  const hh = String(date.getHours()).padStart(2, '0');
-  const mm = String(date.getMinutes()).padStart(2, '0');
-  return `${m}月${d}日 ${hh}:${mm}`;
 }
 
 function safeParseJsonObject<T>(raw: string): T | null {
@@ -215,14 +216,17 @@ async function startServer() {
 
   // 1. Health API
   app.get('/api/health', (_req, res) => {
+    const hithink = getHithinkStatus();
     res.json({
       status: 'READY',
       timestamp: new Date().toISOString(),
       uptimeSeconds: Math.round(process.uptime()),
       services: {
         sqlite: 'READY',
-        pandadataSkill: 'READY',
-        geminiApi: process.env.GEMINI_API_KEY ? 'CONFIGURED' : 'DEMO_MODE'
+        pandadataSkill: hithink.mode === 'LIVE' ? 'HITHINK_LIVE' : 'FALLBACK_DEMO',
+        geminiApi: process.env.GEMINI_API_KEY ? 'CONFIGURED' : 'DEMO_MODE',
+        hithinkApi: hithink.mode,
+        hithinkBaseUrl: hithink.baseUrl
       }
     });
   });
@@ -514,7 +518,7 @@ ${boundedCsv}
     }
   });
 
-  // 6. AI Stock Search API
+  // 6. Stock Search API (Hithink Financial-API first, Gemini & rule fallback)
   app.post('/api/stock/search-ai', async (req, res) => {
     const { code } = req.body || {};
     if (!code || typeof code !== 'string' || !code.trim()) {
@@ -524,9 +528,17 @@ ${boundedCsv}
     const cleanCode = code.trim().toUpperCase().slice(0, 24);
 
     try {
+      const hithinkMatch = await resolveStockFromHithink(cleanCode);
+      if (hithinkMatch) {
+        return res.json({ success: true, stock: hithinkMatch });
+      }
+
       const ai = getAi();
       if (!ai) {
-        return res.json({ success: true, stock: resolveStockFallback(cleanCode) });
+        return res.json({
+          success: true,
+          stock: { ...resolveStockFallback(cleanCode), dataSource: 'fallback' }
+        });
       }
 
       const prompt = `你是一个全球金融市场AI股票代码检索引擎。用户输入了股票/基金代码或标识: "${cleanCode}"。
@@ -580,8 +592,8 @@ ${boundedCsv}
     }
   });
 
-  // 6b. Bulk Refresh Quotes API
-  app.post('/api/stock/refresh-quotes', (req, res) => {
+  // 6b. Bulk Refresh Quotes API (Hithink CN A-share/ETF/Fund live quotes + graceful fallback)
+  app.post('/api/stock/refresh-quotes', async (req, res) => {
     try {
       const { holdings } = req.body || {};
       if (!Array.isArray(holdings)) {
@@ -589,8 +601,26 @@ ${boundedCsv}
       }
 
       const liveTime = formatLiveTimestamp();
+      const { quotes, status: hithinkStatus } = await fetchHithinkQuotesForHoldings(holdings);
+      let hithinkCount = 0;
+      let fallbackCount = 0;
 
       const updatedHoldings = holdings.map((h: ServerHolding) => {
+        const normalized = normalizeCnThscode(h.code);
+        const liveQuote = normalized ? quotes.get(normalized) : undefined;
+
+        if (liveQuote) {
+          hithinkCount += 1;
+          return {
+            ...h,
+            currentUnitPrice: Number(liveQuote.lastPrice.toFixed(4)),
+            changePct: liveQuote.priceChangeRatioPct,
+            dataSource: 'hithink' as const,
+            lastUpdated: formatShanghaiQuoteTime(liveQuote.timestampMs)
+          };
+        }
+
+        fallbackCount += 1;
         const volatility =
           h.category === '加密资产'
             ? 0.028
@@ -604,14 +634,29 @@ ${boundedCsv}
         return {
           ...h,
           currentUnitPrice: newPrice > 0 ? newPrice : oldPrice,
+          dataSource: 'fallback' as const,
           lastUpdated: liveTime
         };
       });
 
+      const message =
+        hithinkCount > 0
+          ? fallbackCount > 0
+            ? `已通过同花顺同步 ${hithinkCount} 项 A股/基金实时行情，其余 ${fallbackCount} 项跨市场标的自动降级刷新（${liveTime}）`
+            : `已通过同花顺同步全部 ${hithinkCount} 项持仓实时行情（${liveTime}）`
+          : hithinkStatus.mode === 'FALLBACK_NO_KEY'
+          ? `未配置同花顺 API Key，已自动降级为演示行情刷新 ${updatedHoldings.length} 项持仓（${liveTime}）`
+          : `同花顺行情暂不可用（${hithinkStatus.mode}），已自动降级刷新 ${updatedHoldings.length} 项持仓（${liveTime}）`;
+
       return res.json({
         success: true,
         updatedHoldings,
-        message: `已成功同步 ${updatedHoldings.length} 项持仓最新实时行情（更新时间 ${liveTime}）`
+        providerSummary: {
+          hithinkCount,
+          fallbackCount,
+          hithinkStatus: hithinkStatus.mode
+        },
+        message
       });
     } catch (err) {
       console.error('Refresh quotes error:', err);
@@ -661,107 +706,30 @@ ${boundedCsv}
     }
   });
 
-  // 7. AxData Market News Stream API (Expanded 10 Live Financial Headlines)
-  app.get('/api/news/stream', (_req, res) => {
+  // 7. Market News Stream API (Hithink 7x24 Flash News first, built-in demo fallback)
+  app.get('/api/news/stream', async (_req, res) => {
     try {
-      const axDataNewsList = [
-        {
-          id: `ax-${Date.now()}-1`,
-          title: '【AxData 7x24】央行开展 2800 亿元逆回购净投放，年底跨季资金面保持宽松充裕',
-          source: 'AxData · 央行动态',
-          date: formatChineseNewsTimestamp(4),
-          summary: '人民银行今日开展 3500 亿元 7 天期逆回购操作，对冲 700 亿元到期量，实现净投放 2800 亿元。银行间 DR007 利率回落至 1.62%，债市短端收益率平稳下行。',
-          tags: ['流动性', '货币政策', '央行'],
-          url: 'https://github.com/electkismet/AxData'
-        },
-        {
-          id: `ax-${Date.now()}-2`,
-          title: '【AxData 7x24】全球云厂商 2027 资本开支指引上调，英伟达 Blackwell Ultra 订单排期延续至明年二季度',
-          source: 'AxData · 华尔街见闻',
-          date: formatChineseNewsTimestamp(18),
-          summary: '北美四大超大规模云服务商披露最新 AI 基础设施采购计划，推理集群算力需求同比增幅超 65%，带动算力芯片与高速光模块板块集体走强。',
-          tags: ['美股科技', 'AI算力', 'NVDA'],
-          url: 'https://github.com/electkismet/AxData'
-        },
-        {
-          id: `ax-${Date.now()}-3`,
-          title: '【AxData 7x24】A股成交额连续 12 个交易日突破 1.6 万亿元，沪深300与科创50双线放量',
-          source: 'AxData · 证券时报',
-          date: formatChineseNewsTimestamp(35),
-          summary: '宽基 ETF 成为机构增量配置核心通道，本周沪深300ETF 与上证红利ETF 合计获净申购超 185 亿元；半导体设备、储能与高股息水电板块轮动活跃。',
-          tags: ['A股', '沪深300', 'ETF资金流'],
-          url: 'https://github.com/electkismet/AxData'
-        },
-        {
-          id: `ax-${Date.now()}-4`,
-          title: '【AxData 7x24】宁德时代海外储能大单落地，欧洲与中东市场装机占比升至 38%',
-          source: 'AxData · 财联社',
-          date: formatChineseNewsTimestamp(52),
-          summary: '最新行业追踪显示，全球数据中心配套储能与电网调峰需求爆发，龙头电池厂高毛利海外订单占比持续抬升，四季度产能利用率维持 90% 以上。',
-          tags: ['新能源', '储能出海', '宁德时代'],
-          url: 'https://github.com/electkismet/AxData'
-        },
-        {
-          id: `ax-${Date.now()}-5`,
-          title: '【AxData 7x24】现货比特币与以太坊 ETF 单周净流入达 24.6 亿美元，机构配置比例再创新高',
-          source: 'AxData · 链上数据快讯',
-          date: formatChineseNewsTimestamp(74),
-          summary: '贝莱德与富达旗下加密现货 ETF 持续吸金，主权基金与家族办公室将数字资产作为 5%-10% 非相关配置仓位，BTC 链上长期持有者筹码锁定率升至 74%。',
-          tags: ['Web3', '比特币ETF', '机构配置'],
-          url: 'https://github.com/electkismet/AxData'
-        },
-        {
-          id: `ax-${Date.now()}-6`,
-          title: '【AxData 7x24】巨潮公告：贵州茅台拟实施年度特别分红方案，现金分红率稳居行业前列',
-          source: 'AxData · 巨潮公告',
-          date: formatChineseNewsTimestamp(96),
-          summary: '龙头消费股持续强化股东回报机制，账面现金储备充裕，动态股息率升至 3.6% 附近，吸引长线险资与稳健配置资金逢低吸纳。',
-          tags: ['白酒消费', '高股息', '现金分红'],
-          url: 'https://github.com/electkismet/AxData'
-        },
-        {
-          id: `ax-${Date.now()}-7`,
-          title: '【AxData 7x24】南向资金单日净买入港股超 92 亿港元，腾讯控股与高股息央企获重点增持',
-          source: 'AxData · 港股通观察',
-          date: formatChineseNewsTimestamp(120),
-          summary: '恒生科技指数估值仍处于历史偏低分位，互联网龙头回购力度加大叠加 AI 广告变现提速，推动港股核心资产盈利预期稳步上修。',
-          tags: ['港股通', '腾讯控股', '估值修复'],
-          url: 'https://github.com/electkismet/AxData'
-        },
-        {
-          id: `ax-${Date.now()}-8`,
-          title: '【AxData 7x24】国际现货黄金站稳高位，全球央行连续 14 个月净增持黄金储备',
-          source: 'AxData · 宏观商品',
-          date: formatChineseNewsTimestamp(155),
-          summary: '在地缘局势与实际利率下行预期双重支撑下，黄金 ETF 与利率债 ETF 成为家庭资产组合对冲权益回撤的重要压舱石。',
-          tags: ['黄金ETF', '避险资产', '全球宏观'],
-          url: 'https://github.com/electkismet/AxData'
-        },
-        {
-          id: `ax-${Date.now()}-9`,
-          title: '【AxData 7x24】微软与苹果加速端侧 AI Agent 生态升级，软件订阅 ARPU 提升显著',
-          source: 'AxData · 全球科技',
-          date: formatChineseNewsTimestamp(185),
-          summary: '企业级 Copilot 付费席位与端侧智能硬件换机周期共振，科技巨头自由现金流收益率保持稳健，成为美股核心底仓首选。',
-          tags: ['美股', 'AAPL', 'MSFT'],
-          url: 'https://github.com/electkismet/AxData'
-        },
-        {
-          id: `ax-${Date.now()}-10`,
-          title: '【AxData 7x24】家庭财富配置白皮书：高净值组合正加速向“多市场权益 + 红利 + 国债 + 少量另类”演进',
-          source: 'AxData · 理财风控',
-          date: formatChineseNewsTimestamp(220),
-          summary: '报告指出，跨 A股/港美股/固收/数字资产的多元分散策略，可在维持 9%-12% 预期年化的同时，将组合最大回撤有效压缩至 -18% 以内。',
-          tags: ['资产配置', '国债ETF', '风控防线'],
-          url: 'https://github.com/electkismet/AxData'
-        }
-      ];
+      const hithinkNews = await fetchHithinkFlashNews(12);
+      if (hithinkNews && hithinkNews.length > 0) {
+        return res.json({
+          success: true,
+          provider: '同花顺 Financial-API (https://fuyao.aicubes.cn)',
+          dataSource: 'hithink',
+          hithinkStatus: getHithinkStatus().mode,
+          updatedAt: new Date().toISOString(),
+          news: hithinkNews
+        });
+      }
+
+      const fallbackNews = buildFallbackNewsList();
 
       return res.json({
         success: true,
-        provider: 'AxData (https://github.com/electkismet/AxData)',
+        provider: 'Demo Fallback Feed (配置 HITHINK_FINANCE_API_KEY 可自动切换同花顺实时快讯)',
+        dataSource: 'fallback',
+        hithinkStatus: getHithinkStatus().mode,
         updatedAt: new Date().toISOString(),
-        news: axDataNewsList
+        news: fallbackNews
       });
     } catch (err) {
       console.error('News stream error:', err);

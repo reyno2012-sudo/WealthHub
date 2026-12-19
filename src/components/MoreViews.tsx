@@ -43,7 +43,13 @@ export const MoreViews: React.FC<MoreViewsProps> = ({
 }) => {
   const [healthData, setHealthData] = useState<{
     status?: string;
-    services?: { sqlite?: string; pandadataSkill?: string };
+    services?: {
+      sqlite?: string;
+      pandadataSkill?: string;
+      geminiApi?: string;
+      hithinkApi?: string;
+      hithinkBaseUrl?: string;
+    };
   } | null>(null);
   const [copiedHash, setCopiedHash] = useState(false);
 
@@ -335,13 +341,25 @@ export const MoreViews: React.FC<MoreViewsProps> = ({
 
             <div className="neu-card p-6 space-y-4">
               <div>
-                <div className="text-[11px] text-[#5A657A] font-mono">PANDADATA SKILLS</div>
-                <div className="text-xl font-bold text-[#2E3440] mt-1">Stock RT Feed</div>
+                <div className="text-[11px] text-[#5A657A] font-mono">HITHINK FINANCIAL API</div>
+                <div className="text-xl font-bold text-[#2E3440] mt-1">同花顺行情与快讯</div>
               </div>
               <div className="neu-inset-sm px-3.5 py-2.5 flex items-center justify-between text-xs font-mono">
-                <span className="text-[#5A657A]">实时行情</span>
-                <span className="font-bold text-[#15803D]">
-                  {healthData?.services?.pandadataSkill || 'READY'}
+                <span className="text-[#5A657A]">数据源状态</span>
+                <span
+                  className={`font-bold ${
+                    healthData?.services?.hithinkApi === 'LIVE'
+                      ? 'text-[#15803D]'
+                      : 'text-[#B45309]'
+                  }`}
+                >
+                  {healthData?.services?.hithinkApi === 'LIVE'
+                    ? 'LIVE'
+                    : healthData?.services?.hithinkApi === 'DAILY_LIMITED'
+                    ? 'DAILY_LIMITED'
+                    : healthData?.services?.hithinkApi === 'RATE_LIMITED'
+                    ? 'RATE_LIMITED'
+                    : 'FALLBACK_DEMO'}
                 </span>
               </div>
             </div>
